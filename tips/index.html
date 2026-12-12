@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tip of the Day · CØSMØS AURA</title>
+<meta name="claude:search" content="A Tip of the Day page for a Last Z: Survival Shooter alliance, showing one survival tactic per day on attacking, defending, farming, growth, heroes and Alliance Duel. Players flip through tips, filter by category and copy a tip formatted for Discord. Black starfield with baby blue and lavender tactical HUD frames.">
+<meta name="description" content="A new Last Z survival tactic every day: attacking, defense, farming, growth, heroes and Alliance Duel. CØSMØS AURA.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Tip of the Day · CØSMØS AURA">
+<meta property="og:description" content="A new Last Z tactic every day, gathered from players across the community.">
+<link rel="icon" href="../lucky-rose/cosmos-logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000;--panel:#101820;--tile:#172029;--line:rgba(155,212,240,.22);
+  --fg:#fff;--muted:#9aa6bd;--dim:#5d6884;--blue:#9bd4f0;--lav:#d4e7f5;--ok:#5ccf8f;--warn:#e2b25c;
+  --display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Menlo,monospace;
+  --body:"Inter",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{overflow-x:hidden;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;margin:0}
+a{color:inherit}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#000}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(155,212,240,.035) 0 1px,transparent 1px 3px)}
+.glow{position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(90px);opacity:.2}
+.glow.a{width:520px;height:520px;background:var(--lav);top:-180px;right:-160px}
+.glow.b{width:440px;height:440px;background:var(--blue);bottom:-240px;left:-200px;opacity:.1}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto}
+.bar{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.08em;text-decoration:none}
+.brand b{color:var(--blue)}
+.brand img{height:42px;width:auto;filter:drop-shadow(0 0 8px rgba(212,231,245,.4))}
+.brand small{display:block;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:8px 12px;border:1px solid var(--line);white-space:nowrap}
+.back:hover{color:var(--blue)}
+.back svg{width:14px;height:14px}
+main{display:flex;flex-direction:column;gap:48px;padding-block:36px 64px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--lav)}
+h1{font-family:var(--display);font-weight:700;text-transform:uppercase;margin:8px 0 0;line-height:.95;font-size:clamp(40px,8vw,72px);
+  background:linear-gradient(100deg,var(--blue) 0%,#fff 45%,var(--lav) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:24px;margin:6px 0 0}
+h2 span{color:var(--blue)}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.sh p{color:var(--muted);margin:0;max-width:46ch;font-size:14px}
+.frame{position:relative;background:linear-gradient(180deg,rgba(23,32,41,.88),rgba(16,24,32,.88));border:1px solid var(--line)}
+.frame::before,.frame::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--blue);pointer-events:none}
+.frame::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.frame::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.14em;padding:3px 8px;border:1px solid currentColor;color:var(--ok);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:pulse 2.4s ease-in-out infinite}
+.chip.warn{color:var(--warn)}
+@keyframes pulse{50%{opacity:.35}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:11px 16px;border:1px solid var(--line);color:var(--fg);background:rgba(16,24,32,.8);cursor:pointer;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn.pri{background:linear-gradient(100deg,rgba(155,212,240,.18),rgba(212,231,245,.18));border-color:var(--blue);color:#fff}
+.btn:hover{border-color:var(--lav)}
+.btn svg{width:16px;height:16px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="c-Attacking" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="4"/><path d="M16 2v6M16 24v6M2 16h6M24 16h6"/></g></symbol>
+    <symbol id="c-Defense" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"/><path d="M11 16l4 4 7-8"/></g></symbol>
+    <symbol id="c-Farming" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12l12-6 12 6v14H4z"/><path d="M4 12h24M10 26V17h12v9M10 21.5h12"/></g></symbol>
+    <symbol id="c-Growth" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l8-8 8 8M8 25l8-8 8 8"/></g></symbol>
+    <symbol id="c-Heroes" viewBox="0 0 32 32"><path d="M16 3l3.6 7.6 8.4 1-6.2 5.8 1.6 8.3L16 21.6l-7.4 4.1 1.6-8.3L4 11.6l8.4-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="c-VS" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 19l-3 3 2 2 3-3M21 21l4 4"/><path d="M27 5L13 19M13 19l3 3-2 2-3-3M11 21l-4 4"/><path d="M5 5h4l-4 4zM27 5h-4l4 4z"/></g></symbol>
+    <symbol id="c-Alliance" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.2 5 2.4 5 5.3"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></g></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M14 8H3M7 4L3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="glow a" aria-hidden="true"></div>
+<div class="glow b" aria-hidden="true"></div>
+
+<header class="bar gut">
+  <div class="wrap">
+    <a class="brand" href="../">
+      <img src="../lucky-rose/cosmos-logo.webp" alt="" width="219" height="240">
+      <span><b>CØSMØS AURA</b> · LAST Z<small>TIP OF THE DAY</small></span>
+    </a>
+    <a class="back" href="../"><svg><use href="#i-back"/></svg>Hub</a>
+  </div>
+</header>
+
+<main class="gut">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:44px">
+
+    <section>
+      <div class="eyebrow">// Field intel · New tip every day at 00:00 Dubai</div>
+      <h1>Tip of the Day</h1>
+    </section>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr)}
+.hl{padding:26px;display:flex;flex-direction:column;gap:14px;border-right:1px solid var(--line)}
+.hr{padding:26px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.thead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim)}
+.cat{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--lav)}
+.cat svg{width:18px;height:18px}
+#tTitle{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.02em}
+#tBody{margin:0;font-size:16.5px;max-width:62ch}
+.why{margin:0;padding:12px 14px;border-left:2px solid var(--lav);background:rgba(212,231,245,.07);color:var(--muted);font-size:14.5px}
+.why b{color:var(--fg);font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+.src{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.04em}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ring{position:relative;width:min(200px,52vw);aspect-ratio:1;display:grid;place-items:center}
+.ring svg.r{position:absolute;inset:0;width:100%;height:100%;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring .ci{width:44%;height:44%;color:var(--blue);filter:drop-shadow(0 0 14px rgba(155,212,240,.45))}
+.ring .no{position:absolute;bottom:16%;font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--muted)}
+.count{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--muted)}
+.count b{display:block;font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.08em;color:var(--blue)}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.hl{border-right:0;border-top:1px solid var(--line);order:2;padding:20px}.hr{order:1}.ctrl .btn{flex:1 1 auto}}
+</style>
+    <section class="hero frame" aria-live="polite">
+      <div class="hl">
+        <div class="thead"><span class="cat"><svg id="tIco"><use href="#c-Attacking"/></svg><span id="tCat"></span></span><span class="chip" id="tChip"><i></i><span id="tChipT">TODAY</span></span></div>
+        <h2 id="tTitle"></h2>
+        <p id="tBody"></p>
+        <p class="why"><b>Why it works</b> · <span id="tWhy"></span></p>
+        <div class="src" id="tSrc"></div>
+        <div class="ctrl">
+          <button class="btn" id="prev" type="button" aria-label="Previous tip"><svg><use href="#i-back"/></svg>Prev</button>
+          <button class="btn" id="today" type="button">Today</button>
+          <button class="btn" id="next" type="button" aria-label="Next tip">Next<svg><use href="#i-arrow"/></svg></button>
+          <button class="btn pri" id="copy" type="button"><svg><use href="#i-copy"/></svg>Copy for Discord</button>
+        </div>
+      </div>
+      <div class="hr">
+        <div class="ring">
+          <svg class="r" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#9bd4f0"/><stop offset="1" stop-color="#d4e7f5"/></linearGradient></defs><circle cx="100" cy="100" r="92" fill="none" stroke="url(#lg)" stroke-width="1.5" stroke-dasharray="3 6" opacity=".8"/><circle cx="100" cy="100" r="78" fill="rgba(155,212,240,.04)" stroke="rgba(155,212,240,.35)"/><path d="M100 4v10M100 186v10M4 100h10M186 100h10" stroke="#9bd4f0" stroke-width="2"/></svg>
+          <svg class="ci" id="bigIco" aria-hidden="true"><use href="#c-Attacking"/></svg>
+          <span class="no" id="tNo">TIP 01 / 35</span>
+        </div>
+        <div class="count"><span>Next tip in</span><b id="cd">--:--:--</b></div>
+      </div>
+    </section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:rgba(16,24,32,.75);border:1px solid var(--line);cursor:pointer}
+.filters button svg{width:16px;height:16px;color:var(--blue)}
+.filters button[aria-pressed=true]{color:var(--fg);border-color:var(--blue);background:rgba(155,212,240,.1)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.cell{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px;cursor:pointer;color:var(--fg);font:inherit;width:100%;transition:border-color .2s,transform .2s}
+.cell:hover{border-color:var(--lav);transform:translateY(-2px)}
+.cell.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.cell .ico{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--blue)}
+.cell .ico svg{width:22px;height:22px}
+.cell small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--lav);text-transform:uppercase}
+.cell b{display:block;font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.03em;line-height:1.2;margin-top:2px}
+.note{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.04em;line-height:1.7;text-align:center;max-width:72ch;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;z-index:40;background:var(--panel);border:1px solid var(--blue);padding:10px 16px;font-family:var(--mono);font-size:13px;letter-spacing:.08em;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+    <section>
+      <div class="sh">
+        <div><div class="eyebrow">// Intel archive</div><h2>All <span>tips</span></h2></div>
+        <p>Tap any tip to bring it up top. Share a single tip with its own link.</p>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <p class="note">Gathered from experienced players and community-written Last Z guides. Tips tagged PLAYER-REPORTED come from a single source and aren't confirmed by the game, so test them first. VS and event times differ by server, and numbers can change after updates. Have a tip? Share it in the alliance Discord.</p>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="tips.js"></script>
+<script>
+{
+const T=window.VENUS_TIPS,N=T.length,$=id=>document.getElementById(id);
+const CATS=["All","Attacking","Defense","Farming","Growth","Heroes","VS","Alliance"];
+const p2=v=>String(v).padStart(2,"0");
+let cur=window.VENUS_TIP_TODAY(),cat="All";
+const fromHash=()=>{const m=location.hash.match(/^#tip-(\d+)$/);return m&&+m[1]>=1&&+m[1]<=N?+m[1]-1:null};
+function show(i,push){
+  cur=(i+N)%N;const t=T[cur],today=cur===window.VENUS_TIP_TODAY();
+  $("tCat").textContent=t.cat;$("tTitle").textContent=t.title;$("tBody").textContent=t.body;$("tWhy").textContent=t.why;
+  $("tSrc").textContent="SOURCE · "+t.src;
+  for(const id of["tIco","bigIco"])$(id).querySelector("use").setAttribute("href","#c-"+t.cat);
+  $("tNo").textContent="TIP "+p2(cur+1)+" / "+N;
+  const ch=$("tChip");ch.hidden=!(today||t.flag);ch.className="chip"+(t.flag?" warn":"");$("tChipT").textContent=t.flag?"PLAYER-REPORTED":"TODAY";
+  document.querySelectorAll(".cell").forEach(c=>c.classList.toggle("on",+c.dataset.i===cur));
+  if(push){try{history.replaceState(null,"","#tip-"+(cur+1))}catch(e){location.hash="tip-"+(cur+1)}}
+}
+function list(){
+  $("filters").innerHTML=CATS.map(c=>`<button type="button" aria-pressed="${c===cat}" data-c="${c}">${c==="All"?"":`<svg aria-hidden="true"><use href="#c-${c}"/></svg>`}${c}</button>`).join("");
+  $("grid").innerHTML=T.map((t,i)=>cat!=="All"&&t.cat!==cat?"":`<button type="button" class="cell frame${i===cur?" on":""}" data-i="${i}"><span class="ico"><svg aria-hidden="true"><use href="#c-${t.cat}"/></svg></span><span><small>${t.cat} · #${p2(i+1)}</small><b>${t.title}</b></span></button>`).join("");
+}
+function toast(m){const e=$("toast");e.textContent=m;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),1800)}
+function tick(){const now=new Date(),s0=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Dubai"}));let s=86400-(s0.getHours()*3600+s0.getMinutes()*60+s0.getSeconds());
+  $("cd").textContent=p2(Math.floor(s/3600))+":"+p2(Math.floor(s%3600/60))+":"+p2(s%60)}
+$("filters").addEventListener("click",e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;list()}});
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".cell");if(b){show(+b.dataset.i,true);window.scrollTo({top:0,behavior:"smooth"})}});
+$("prev").onclick=()=>show(cur-1,true);$("next").onclick=()=>show(cur+1,true);
+$("today").onclick=()=>{show(window.VENUS_TIP_TODAY(),false);try{history.replaceState(null,"",location.pathname)}catch(e){}};
+document.addEventListener("keydown",e=>{if(e.target.closest("input,select,textarea"))return;if(e.key==="ArrowLeft")show(cur-1,true);if(e.key==="ArrowRight")show(cur+1,true)});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(window.VENUS_TIP_DISCORD(cur));toast("COPIED · PASTE IN DISCORD")}catch(e){toast("COPY BLOCKED · SELECT THE TEXT")}};
+addEventListener("hashchange",()=>{const h=fromHash();if(h!==null)show(h,false)});
+const h=fromHash();if(h!==null)cur=h;
+list();show(cur,false);tick();setInterval(tick,1000);
+}
+</script>
+<script>
+// ---- Space backdrop (same as the CØSMØS AURA hub) ----
+const STILL=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function noise2(seed){const R=rng(seed),g=new Float32Array(65536).map(()=>R()),s=t=>t*t*(3-2*t);
+  const n=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=s(x-xi),v=s(y-yi),G=(a,b)=>g[((b&255)<<8)|(a&255)];
+    return(G(xi,yi)*(1-u)+G(xi+1,yi)*u)*(1-v)+(G(xi,yi+1)*(1-u)+G(xi+1,yi+1)*u)*v};
+  return(x,y)=>{let a=.5,f=1,t=0;for(let o=0;o<5;o++){t+=a*n(x*f,y*f);f*=2.03;a*=.5}return t}}
+// paint a purple/blue/magenta nebula into an offscreen canvas
+function nebula(w,h,seed,cut,gain){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d"),im=x.createImageData(w,h),d=im.data;
+  const f=noise2(seed),f2=noise2(seed+7),sc=1/70;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=f(i*sc,j*sc),v=f(i*sc+q*2.6,j*sc+q*1.8),m=f2(i*sc*.7,j*sc*.7);
+    let a=Math.max(0,(v-cut)/(1-cut));a=Math.pow(a,1.35)*gain;
+    const fil=Math.pow(Math.max(0,1-Math.abs(v-.58)*9),3); // bright filaments
+    const k=(j*w+i)*4,blue=Math.max(0,.55-m)*1.8,mag=Math.max(0,m-.5)*2;
+    d[k]=Math.min(255,120+mag*120-blue*70+fil*120);d[k+1]=Math.min(255,50+blue*70+fil*110);d[k+2]=Math.min(255,235+fil*20);
+    d[k+3]=Math.min(255,(a+fil*.35*a*3)*255)}
+  x.putImageData(im,0,0);return c}
+function galaxy(){const S=420,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),R=rng(42),h=S/2;
+  const g=x.createRadialGradient(h,h,0,h,h,h);g.addColorStop(0,"rgba(255,240,255,.95)");g.addColorStop(.07,"rgba(219,240,255,.6)");g.addColorStop(.3,"rgba(176,216,245,.18)");g.addColorStop(1,"rgba(108,140,163,0)");
+  x.fillStyle=g;x.fillRect(0,0,S,S);x.globalCompositeOperation="lighter";
+  for(let i=0;i<3200;i++){const arm=i%2,r=Math.pow(R(),.75)*h*.95,th=arm*Math.PI+r*.032+(R()-.5)*(.5+r/h*.4);
+    const px=h+Math.cos(th)*r,py=h+Math.sin(th)*r,t=r/h,sz=R()*1.6+.3;
+    x.fillStyle=`rgba(${200-t*70|0},${228-t*60|0},255,${(1-t)*.8*R()+.08})`;x.beginPath();x.arc(px,py,sz,0,6.283);x.fill()}
+  for(let i=0;i<70;i++){const arm=i%2,r=R()*h*.85,th=arm*Math.PI+r*.032;x.fillStyle="rgba(198,231,255,.1)";x.beginPath();x.arc(h+Math.cos(th)*r,h+Math.sin(th)*r,10+R()*18,0,6.283);x.fill()}
+  return c}
+(()=>{const c=document.getElementById("stars");if(!c)return;const x=c.getContext("2d");let W,H,s=[],fl=[];
+ const nebA=nebula(420,260,11,.47,1.05),nebB=nebula(300,200,29,.52,.9),gal=galaxy();
+ function size(){const dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  const R=rng(5),n=Math.round(W*H/2400);s=Array.from({length:n},()=>({x:R()*W,y:R()*H,r:R()*1.3+.2,a:R()*.7+.2,sp:R()*.02+.004,p:R()*6.28,c:R()<.15?"#e6f5ff":R()<.3?"#cdeeff":"#fff"}));
+  fl=Array.from({length:Math.max(5,Math.round(W*H/170000))},()=>({x:R()*W,y:R()*H,r:6+R()*10,p:R()*6.28,sp:.0006+R()*.0008,c:R()<.5?"212,231,245":"155,212,240"}));}
+ function draw(tm){x.globalCompositeOperation="source-over";x.globalAlpha=1;x.fillStyle="#06090a";x.fillRect(0,0,W,H);
+  // nebula layers drift and breathe
+  x.globalCompositeOperation="screen";const big=Math.max(W,H)*1.25;
+  x.globalAlpha=.55+.08*Math.sin(tm*.00025);x.drawImage(nebA,-big*.08+Math.sin(tm*.00004)*40,-big*.1+Math.cos(tm*.00003)*30,big*1.15,big*1.15*260/420);
+  x.globalAlpha=.4+.08*Math.sin(tm*.0003+2);x.save();x.translate(W*.7,H*.55);x.rotate(.6+tm*.000006);x.drawImage(nebB,-big*.55,-big*.36,big*1.1,big*.73);x.restore();
+  // spiral galaxy, top-left, tilted and turning
+  const gs=Math.min(W,H)*(W<700?.5:.6);x.globalAlpha=1;x.save();x.translate(W*(W<700?.16:.07),H*(W<700?.2:.14));x.rotate(-.35);x.scale(1,.42);x.rotate(tm*.00005);x.drawImage(gal,-gs/2,-gs/2,gs,gs);x.restore();
+  // stars
+  x.globalCompositeOperation="lighter";
+  for(const q of s){x.globalAlpha=q.a*(.65+.35*Math.sin(q.p+tm*q.sp*.06));x.fillStyle=q.c;x.beginPath();x.arc(q.x,q.y,q.r,0,6.283);x.fill();}
+  for(const f of fl){const k=Math.max(0,Math.sin(f.p+tm*f.sp));if(k<.05)continue;const r=f.r*(.5+k);x.globalAlpha=k;
+   const g=x.createRadialGradient(f.x,f.y,0,f.x,f.y,r*.9);g.addColorStop(0,"rgba(255,255,255,.9)");g.addColorStop(.25,`rgba(${f.c},.5)`);g.addColorStop(1,`rgba(${f.c},0)`);x.fillStyle=g;x.fillRect(f.x-r,f.y-r,r*2,r*2);
+   x.fillStyle="#fff";x.fillRect(f.x-r*1.6,f.y-.6,r*3.2,1.2);x.fillRect(f.x-.6,f.y-r*1.6,1.2,r*3.2);}
+  x.globalAlpha=1;if(!STILL)requestAnimationFrame(draw);}
+ size();addEventListener("resize",size);requestAnimationFrame(draw);})();
+</script>
+</body>
+</html>

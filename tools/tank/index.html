@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>CØSMØS AURA Tank Mods</title>
+<meta name="claude:search" content="Last Z tank modifications calculator by CØSMØS AURA. Track golden wrench spending across all 49 tank mods, see wrenches left to unlock Cheetah, Hercules, Destroyer and Destroyer-EX, and plan with wrenches on hand. Dark starfield tactical look with a language switcher and a home button.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: tactical HUD column over a starfield, matching the CØSMØS AURA HQ calculator — header (logo, home, language), hero with tank art, progress, vehicles, planner, mod lists by era. Single dark look. */
+:root{
+  color-scheme:dark;
+  --bg:#000000; --panel:#101820; --panel-2:#172029; --line:rgba(155,212,240,.22); --line-2:rgba(212,231,245,.35);
+  --fg:#ffffff; --muted:#9aa6bd; --faint:#69728c;
+  --accent:#9bd4f0; --accent-ink:#02131b; --accent-dim:rgba(155,212,240,.12);
+  --lav:#d4e7f5; --purple:#bbcedc; --warn:#ff9c8a; --good:#9fe0c0; --gold:#f0d78a;
+  --e0:#8b90a6; --e1:#d4e7f5; --e2:#9bd4f0; --e3:#ffffff;
+  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Noto Sans",sans-serif;
+  --f-num:"Share Tech Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(155,212,240,.035) 0 1px,transparent 1px 3px)}
+.wrap{position:relative;z-index:1;max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 48px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.logo{height:80px;width:auto;display:block;filter:drop-shadow(0 0 10px rgba(212,231,245,.35))}
+.brand-t{min-width:0}
+.brand-t b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(22px,6vw,28px);letter-spacing:.12em;line-height:1.1;color:#e8ecf7}
+.brand-t b span{color:var(--accent)}
+.brand-t small{display:block;font-family:var(--f-num);font-size:clamp(11px,3.2vw,13px);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.controls{display:flex;gap:10px;margin-inline-start:auto}
+.iconbtn{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:8px;background:var(--panel-2);color:var(--accent);text-decoration:none}
+.iconbtn svg{width:24px;height:24px}
+.langsel{position:relative;min-width:180px}
+.langsel svg{position:absolute;inset-inline-start:14px;top:50%;width:22px;height:22px;transform:translateY(-50%);color:var(--accent);pointer-events:none}
+.langsel select{appearance:none;-webkit-appearance:none;width:100%;height:52px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel-2);color:var(--fg);
+  font-family:var(--f-num);font-size:16px;letter-spacing:.06em;padding-inline:48px 16px;cursor:pointer}
+.iconbtn:hover,.langsel select:hover{border-color:var(--lav)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:18px;align-items:center}
+.eyebrow{font-family:var(--f-num);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lav)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(30px,6.5vw,46px);line-height:1.02;margin:6px 0 8px;letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+h1 span{color:var(--accent)}
+.lead{color:var(--muted);margin:0;max-width:52ch}
+.hero-art{color:var(--accent);filter:drop-shadow(0 0 12px rgba(155,212,240,.3))}
+.hero-art svg{width:100%;height:auto;display:block}
+
+/* frames */
+section,.era{position:relative;background:rgba(16,24,32,.82);border:1px solid var(--line);padding:18px}
+section::before,section::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--accent);pointer-events:none}
+section::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+section::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.label{font-family:var(--f-display);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:block}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.sec-h h2{font-family:var(--f-display);font-size:15px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;margin:0;color:var(--accent)}
+.status{font-size:12px;color:var(--faint);font-family:var(--f-num)}
+select,input[type=text]{width:100%;background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:0;padding:12px;font-size:16px;font-family:var(--f-body)}
+input.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+select:focus,input:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.06em;border-radius:0;padding:10px 12px;cursor:pointer;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:6px 10px;font-size:12px}
+.btn.danger{color:var(--warn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.example{font-family:var(--f-num);font-size:12px;color:var(--lav);border:1px dashed var(--purple);padding:8px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* summary */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat b{display:block;font-family:var(--f-num);font-size:clamp(20px,6vw,30px);font-weight:400;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.stat.rem b{color:var(--accent)}
+.track{position:relative;height:12px;border-radius:6px;background:var(--panel-2);margin:16px 0 6px;overflow:hidden;display:flex;direction:ltr}
+.track span{height:100%;opacity:.2}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--lav),var(--accent));border-radius:6px;transition:width .3s ease}
+.track i{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+.tracklbl{display:flex;justify-content:space-between;font-family:var(--f-num);font-size:11px;color:var(--faint);direction:ltr}
+.pos{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);flex-wrap:wrap}
+.pos .lv{font-family:var(--f-num);font-size:13px;background:var(--accent-dim);color:var(--accent);padding:3px 8px}
+.pos p{margin:0;font-size:14px;flex:1 1 220px;min-width:0}
+.wr{display:inline-block;width:14px;height:14px;vertical-align:-1px;margin-inline-end:4px;color:var(--gold)}
+
+/* vehicles */
+.fleet{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.veh{background:var(--panel-2);border:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:4px;position:relative;color:var(--e)}
+.veh svg{width:100%;height:auto;display:block;opacity:.45;transition:opacity .3s}
+.veh.on svg{opacity:1;filter:drop-shadow(0 0 8px currentColor)}
+.veh b{font-family:var(--f-display);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg)}
+.veh .lvl{font-family:var(--f-num);font-size:11px;color:var(--faint)}
+.veh .left{font-family:var(--f-num);font-size:13px;color:var(--e);font-variant-numeric:tabular-nums}
+.veh.on{border-color:var(--e)}
+.veh .chip{position:absolute;top:8px;inset-inline-end:8px;font-family:var(--f-display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;background:var(--e);color:var(--bg);padding:1px 6px;font-weight:700}
+
+/* planner */
+.plan-out{margin:12px 0 0;font-size:14px;display:grid;gap:6px}
+.plan-out div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.plan-out span:first-child{color:var(--muted)}
+.plan-out strong{font-family:var(--f-num);font-weight:400;text-align:end;font-variant-numeric:tabular-nums}
+
+/* eras */
+.taphint{font-family:var(--f-num);font-size:12px;color:var(--lav);margin:0}
+.era{padding:0;overflow:hidden;border-top:3px solid var(--e)}
+.era summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px}
+.era summary::-webkit-details-marker{display:none}
+.era summary svg.icon{width:72px;flex:0 0 72px;color:var(--e)}
+.era .eh{flex:1;min-width:0}
+.era .eh b{font-family:var(--f-display);font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--e);display:block}
+.era .eh span{font-family:var(--f-num);font-size:12px;color:var(--faint)}
+.era .chev{color:var(--faint);transition:transform .2s;font-family:var(--f-num)}
+.era[open] .chev{transform:rotate(90deg)}
+.emini{height:4px;background:var(--panel-2);border-radius:2px;margin-top:6px;overflow:hidden}
+.emini i{display:block;height:100%;background:var(--e)}
+.mods{display:flex;flex-direction:column}
+.mod{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);cursor:pointer;transition:background .15s}
+.mod:hover{background:rgba(255,255,255,.03)}
+.mod:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mod .lvb{font-family:var(--f-num);font-size:12px;color:var(--faint);text-align:center;border:1px solid var(--line);padding:3px 0}
+.mod .nm{min-width:0}
+.mod .nm b{display:block;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.mod .nm span{font-family:var(--f-num);font-size:11px;color:var(--faint)}
+.mod.veh-row .nm b{color:var(--e)}
+.mod.veh-row .vtag{font-family:var(--f-display);font-size:9px;letter-spacing:.12em;margin-inline-start:6px;border:1px solid currentColor;border-radius:3px;padding:0 4px;vertical-align:2px}
+.mod.done .lvb{background:var(--e);color:var(--bg);border-color:var(--e)}
+.mod.done .nm b{color:var(--muted)}
+.mod.active{background:var(--accent-dim)}
+.mod.active .lvb{border-color:var(--accent);color:var(--accent)}
+.ctl{display:flex;align-items:center;gap:4px;direction:ltr}
+.ctl button{width:34px;height:34px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);font-family:var(--f-num);font-size:16px;cursor:pointer}
+.ctl button.mx{width:auto;padding:0 8px;font-family:var(--f-display);font-size:11px;letter-spacing:.08em;color:var(--accent)}
+.ctl button:disabled{opacity:.3;cursor:not-allowed}
+.ctl output{font-family:var(--f-num);font-size:13px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.pbar{grid-column:2/4;height:3px;background:var(--panel-2);border-radius:2px;overflow:hidden;margin-top:-4px}
+.pbar i{display:block;height:100%;background:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--panel-2);border:1px solid var(--lav);padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:13px;max-width:calc(100% - 32px)}
+.toast button{background:none;border:0;color:var(--accent);font-family:var(--f-display);font-weight:700;letter-spacing:.08em;cursor:pointer}
+footer{font-size:12px;color:var(--faint)}
+footer a{color:var(--accent)}
+[dir=rtl] *{letter-spacing:0!important}
+[dir=rtl] .era[open] .chev{transform:rotate(-90deg)}
+[dir=rtl] .era .chev{transform:scaleX(-1)}
+@media (max-width:640px){.hero{grid-template-columns:1fr}.hero-art{max-width:320px}.fleet{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.controls{width:100%;justify-content:flex-end}}
+@media (max-width:420px){.mod{grid-template-columns:44px 1fr}.ctl{grid-column:1/3;justify-content:flex-end}.pbar{grid-column:1/3;margin-top:0}.stats{gap:6px}.logo{height:64px}.langsel{flex:1;min-width:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="data:image/webp;base64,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" alt="CØSMØS AURA emblem" width="219" height="240">
+      <div class="brand-t"><b><span>CØSMØS AURA</span> · LAST Z</b><small data-i="sub">Tank Modifications</small></div>
+    </div>
+    <nav class="controls">
+      <a class="iconbtn" id="homeBtn" href="https://cosmosaura.github.io/CosmosAura-LastZ/" aria-label="CØSMØS AURA home" title="CØSMØS AURA home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
+      </a>
+      <label class="langsel"><span class="sr" hidden>Language</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/></svg>
+        <select id="lang" aria-label="Language"></select>
+      </label>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow" data-i="eyebrow"></div>
+      <h1 id="h1"></h1>
+      <p class="lead" data-i="lead"></p>
+    </div>
+    <div class="hero-art" id="heroArt"></div>
+  </div>
+
+  <div class="example" id="exampleBanner" hidden>
+    <span data-i="example"></span>
+    <button class="btn small" id="clearExample" type="button" data-i="startZero"></button>
+  </div>
+
+  <section>
+    <div class="sec-h"><h2 data-i="progress"></h2><span class="status" id="saveStatus"></span></div>
+    <div class="stats">
+      <div class="stat"><b id="sSpent">0</b><span data-i="spent"></span></div>
+      <div class="stat rem"><b id="sRem">70,700</b><span data-i="remaining"></span></div>
+      <div class="stat"><b id="sDone">0/49</b><span data-i="done"></span></div>
+    </div>
+    <div class="track" id="track"></div>
+    <div class="tracklbl"><span>Lv 0</span><span id="pct">0%</span><span>Lv 240</span></div>
+    <div class="pos"><span class="lv" id="posLv">Lv 0</span><p id="posTxt"></p></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2 data-i="vehicles"></h2><span class="status" data-i="toUnlock"></span></div>
+    <div class="fleet" id="fleet"></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2 data-i="planner"></h2></div>
+    <div class="grid2">
+      <div>
+        <label class="label" for="jump" data-i="lastDone"></label>
+        <select id="jump"></select>
+      </div>
+      <div>
+        <label class="label" for="onhand" data-i="onHand"></label>
+        <input class="num" type="text" inputmode="numeric" id="onhand" autocomplete="off">
+      </div>
+    </div>
+    <div class="plan-out" id="planOut"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div>
+        <label class="label" for="pname" data-i="name"></label>
+        <input type="text" id="pname" placeholder="Sanjanaaaa" maxlength="40" autocomplete="off">
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px">
+        <button class="btn primary" id="copyBtn" type="button" style="flex:1" data-i="copy"></button>
+        <button class="btn danger" id="resetBtn" type="button" data-i="reset"></button>
+      </div>
+    </div>
+    <p class="note" id="copyNote"></p>
+  </section>
+
+  <p class="taphint" data-i="tip"></p>
+  <div id="eras" style="display:flex;flex-direction:column;gap:12px"></div>
+
+  <footer id="footer"></footer>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="toastTxt"></span><button id="undoBtn" type="button"></button></div>
+
+<script>
+(function stars(){
+  const c=document.getElementById("stars");if(!c||!c.getContext)return;
+  const x=c.getContext("2d");let pts=[];
+  function draw(){
+    const dpr=window.devicePixelRatio||1,w=innerWidth,h=innerHeight;
+    c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+    if(!pts.length){for(let i=0;i<260;i++)pts.push([Math.random(),Math.random(),Math.random()])}
+    pts.forEach(p=>{const r=p[2]<.9?.5+p[2]*.5:1.1+p[2]*.6;x.globalAlpha=.35+p[2]*.6;x.fillStyle="#fff";x.beginPath();x.arc(p[0]*w,p[1]*h,r,0,6.283);x.fill()});
+  }
+  draw();addEventListener("resize",draw);
+})();
+
+/* ---------- Languages ---------- */
+const LANGS=[["en","English"],["it","Italiano"],["fr","Français"],["de","Deutsch"],["es","Español"],["pl","Polski"],["tr","Türkçe"],["zh","中文"],["ko","한국어"],["id","Bahasa Indonesia"],["ar","العربية"]];
+const I18N={
+en:{sub:"Tank Modifications",eyebrow:"// Motor pool · 49 mods · 70,700 wrenches",h1:"Tank <span>Modifications</span> Calculator",lead:"Log your progress on every tank mod and see how many golden wrenches stand between you and each vehicle.",home:"CØSMØS AURA home",language:"Language",example:"Showing example progress (Lv 110, 4/10). Set your own below.",startZero:"Start from zero",progress:"Your progress",saved:"Saved on this device",notSaved:"Not saved (storage blocked)",spent:"Spent",remaining:"Remaining",done:"Mods done",working:"Working on <b>{name}</b> · {p}/{max} · {w} wrenches to finish ({per} per point)",allMaxed:"Every modification is maxed. Destroyer-EX fully built.",vehicles:"Vehicles",toUnlock:"Wrenches left to unlock",unlocked:"Unlocked",ready:"Ready",left:"{n} left",planner:"Quick set & planner",lastDone:"Last mod you fully completed",none:"None yet",onHand:"Golden wrenches on hand",onHandPh:"e.g. 2,500",planEmpty:"Enter wrenches on hand to see how far they take you.",reach:"You'd reach",allMaxShort:"All 49 maxed",used:"Wrenches used",leftover:"{n} left over",unlockNow:"Unlockable now (+{n} spare)",short:"Short by {n}",still:"Still needed after that",name:"In-game name",copy:"Copy for Discord",reset:"Reset",tapAgain:"Tap again",copyNote:"Copies a one-line progress summary you can paste in the alliance channel.",copied:"Copied:",tip:"Tip: tap any mod to jump there. Every mod before it is set to MAX, then use + or MAX on that mod.",era:"{name} era",mods:"{d}/{n} mods",total:"{n} total",perPt:"{n}/pt",vehicle:"VEHICLE",undo:"UNDO",tClearedAbove:"Cleared progress above Lv {lv}.",tLowered:"Lv {lv} lowered.",tSetTo:"Set to Lv {lv}. Progress above it cleared.",tSetBack:"Progress set back to the selected mod.",tAll:"All progress cleared.",footer:"Mods unlock in order, as in the in-game Modifications panel. Wrench costs from {link} (verified in-game, Aug 2026). Progress is saved in this browser only.",discord:"🔧 {who} · Tank mods: {where} · {s} spent · {r} to go",discordNext:" · {n} to {v}",member:"CØSMØS AURA member",discordMax:"all 49 mods maxed"},
+it:{sub:"Modifiche Carro",eyebrow:"// Officina · 49 modifiche · 70.700 chiavi",h1:"Calcolatore <span>Modifiche</span> Carro",lead:"Registra i progressi di ogni modifica del carro e scopri quante chiavi inglesi d'oro ti servono per ogni veicolo.",home:"Home CØSMØS AURA",language:"Lingua",example:"Progressi di esempio (Lv 110, 4/10). Imposta i tuoi qui sotto.",startZero:"Parti da zero",progress:"I tuoi progressi",saved:"Salvato su questo dispositivo",notSaved:"Non salvato (memoria bloccata)",spent:"Spese",remaining:"Rimanenti",done:"Modifiche completate",working:"In corso: <b>{name}</b> · {p}/{max} · {w} chiavi per finire ({per} per punto)",allMaxed:"Tutte le modifiche sono al massimo. Destroyer-EX completo.",vehicles:"Veicoli",toUnlock:"Chiavi mancanti per sbloccare",unlocked:"Sbloccato",ready:"Pronto",left:"ne mancano {n}",planner:"Impostazione rapida e pianificatore",lastDone:"Ultima modifica completata",none:"Nessuna",onHand:"Chiavi d'oro disponibili",onHandPh:"es. 2.500",planEmpty:"Inserisci le chiavi disponibili per vedere fin dove arrivi.",reach:"Arriveresti a",allMaxShort:"Tutte e 49 al massimo",used:"Chiavi usate",leftover:"{n} avanzate",unlockNow:"Sbloccabile ora (+{n} in più)",short:"Mancano {n}",still:"Ancora necessarie dopo",name:"Nome in gioco",copy:"Copia per Discord",reset:"Azzera",tapAgain:"Tocca di nuovo",copyNote:"Copia un riepilogo di una riga da incollare nel canale dell'alleanza.",copied:"Copiato:",tip:"Suggerimento: tocca una modifica per andarci. Tutte quelle precedenti vanno al MAX, poi usa + o MAX su quella modifica.",era:"Era {name}",mods:"{d}/{n} modifiche",total:"{n} totali",perPt:"{n}/punto",vehicle:"VEICOLO",undo:"ANNULLA",tClearedAbove:"Progressi sopra Lv {lv} cancellati.",tLowered:"Lv {lv} ridotto.",tSetTo:"Impostato a Lv {lv}. Progressi superiori cancellati.",tSetBack:"Progressi riportati alla modifica scelta.",tAll:"Tutti i progressi cancellati.",footer:"Le modifiche si sbloccano in ordine, come nel pannello Modifiche del gioco. Costi delle chiavi da {link} (verificati in gioco, ago 2026). I progressi sono salvati solo in questo browser.",discord:"🔧 {who} · Modifiche carro: {where} · {s} spese · {r} mancanti",discordNext:" · {n} per {v}",member:"Membro CØSMØS AURA",discordMax:"tutte le 49 modifiche al massimo"},
+fr:{sub:"Modifications du char",eyebrow:"// Atelier · 49 modifications · 70 700 clés",h1:"Calculateur de <span>modifications</span> du char",lead:"Suivez votre progression sur chaque modification du char et voyez combien de clés dorées il vous faut pour chaque véhicule.",home:"Accueil CØSMØS AURA",language:"Langue",example:"Progression d'exemple (Lv 110, 4/10). Entrez la vôtre ci-dessous.",startZero:"Partir de zéro",progress:"Votre progression",saved:"Enregistré sur cet appareil",notSaved:"Non enregistré (stockage bloqué)",spent:"Dépensées",remaining:"Restantes",done:"Mods terminées",working:"En cours : <b>{name}</b> · {p}/{max} · {w} clés pour finir ({per} par point)",allMaxed:"Toutes les modifications sont au max. Destroyer-EX terminé.",vehicles:"Véhicules",toUnlock:"Clés restantes pour débloquer",unlocked:"Débloqué",ready:"Prêt",left:"encore {n}",planner:"Réglage rapide et planificateur",lastDone:"Dernière modification terminée",none:"Aucune",onHand:"Clés dorées disponibles",onHandPh:"ex. 2 500",planEmpty:"Saisissez vos clés disponibles pour voir jusqu'où elles vous mènent.",reach:"Vous atteindriez",allMaxShort:"Les 49 au max",used:"Clés utilisées",leftover:"{n} en reste",unlockNow:"Déblocable maintenant (+{n} en plus)",short:"Il manque {n}",still:"Encore nécessaires ensuite",name:"Nom en jeu",copy:"Copier pour Discord",reset:"Réinitialiser",tapAgain:"Touchez encore",copyNote:"Copie un résumé d'une ligne à coller dans le salon de l'alliance.",copied:"Copié :",tip:"Astuce : touchez une modification pour y aller. Toutes les précédentes passent au MAX, puis utilisez + ou MAX sur celle-ci.",era:"Ère {name}",mods:"{d}/{n} mods",total:"{n} au total",perPt:"{n}/pt",vehicle:"VÉHICULE",undo:"ANNULER",tClearedAbove:"Progression au-dessus de Lv {lv} effacée.",tLowered:"Lv {lv} réduit.",tSetTo:"Réglé sur Lv {lv}. Progression supérieure effacée.",tSetBack:"Progression ramenée à la modification choisie.",tAll:"Toute la progression a été effacée.",footer:"Les modifications se débloquent dans l'ordre, comme dans le panneau Modifications du jeu. Coûts en clés issus de {link} (vérifiés en jeu, août 2026). La progression est enregistrée uniquement dans ce navigateur.",discord:"🔧 {who} · Mods du char : {where} · {s} dépensées · {r} restantes",discordNext:" · {n} pour {v}",member:"Membre CØSMØS AURA",discordMax:"les 49 mods au max"},
+de:{sub:"Panzer-Modifikationen",eyebrow:"// Werkstatt · 49 Mods · 70.700 Schlüssel",h1:"<span>Panzer-Mod</span> Rechner",lead:"Erfasse deinen Fortschritt bei jeder Panzer-Modifikation und sieh, wie viele goldene Schraubenschlüssel du für jedes Fahrzeug brauchst.",home:"CØSMØS AURA Startseite",language:"Sprache",example:"Beispielfortschritt (Lv 110, 4/10). Trage unten deinen eigenen ein.",startZero:"Bei null starten",progress:"Dein Fortschritt",saved:"Auf diesem Gerät gespeichert",notSaved:"Nicht gespeichert (Speicher blockiert)",spent:"Ausgegeben",remaining:"Verbleibend",done:"Mods fertig",working:"Aktuell: <b>{name}</b> · {p}/{max} · {w} Schlüssel bis fertig ({per} pro Punkt)",allMaxed:"Alle Modifikationen sind maximiert. Destroyer-EX komplett.",vehicles:"Fahrzeuge",toUnlock:"Schlüssel bis zur Freischaltung",unlocked:"Frei",ready:"Bereit",left:"noch {n}",planner:"Schnelleinstellung & Planer",lastDone:"Zuletzt fertige Mod",none:"Noch keine",onHand:"Goldene Schlüssel vorhanden",onHandPh:"z. B. 2.500",planEmpty:"Gib deine vorhandenen Schlüssel ein, um zu sehen, wie weit sie reichen.",reach:"Du erreichst",allMaxShort:"Alle 49 maximiert",used:"Verbrauchte Schlüssel",leftover:"{n} übrig",unlockNow:"Jetzt freischaltbar (+{n} übrig)",short:"Es fehlen {n}",still:"Danach noch nötig",name:"Spielname",copy:"Für Discord kopieren",reset:"Zurücksetzen",tapAgain:"Nochmal tippen",copyNote:"Kopiert eine einzeilige Zusammenfassung für den Allianz-Kanal.",copied:"Kopiert:",tip:"Tipp: Tippe auf eine Mod, um dorthin zu springen. Alle vorherigen werden auf MAX gesetzt, dann nutze + oder MAX bei dieser Mod.",era:"{name}-Ära",mods:"{d}/{n} Mods",total:"{n} gesamt",perPt:"{n}/Pkt",vehicle:"FAHRZEUG",undo:"RÜCKGÄNGIG",tClearedAbove:"Fortschritt über Lv {lv} gelöscht.",tLowered:"Lv {lv} verringert.",tSetTo:"Auf Lv {lv} gesetzt. Fortschritt darüber gelöscht.",tSetBack:"Fortschritt auf die gewählte Mod zurückgesetzt.",tAll:"Gesamter Fortschritt gelöscht.",footer:"Mods werden der Reihe nach freigeschaltet, wie im Modifikationen-Menü im Spiel. Schlüsselkosten von {link} (im Spiel geprüft, Aug. 2026). Der Fortschritt wird nur in diesem Browser gespeichert.",discord:"🔧 {who} · Panzer-Mods: {where} · {s} ausgegeben · noch {r}",discordNext:" · {n} bis {v}",member:"CØSMØS AURA-Mitglied",discordMax:"alle 49 Mods maximiert"},
+es:{sub:"Modificaciones del tanque",eyebrow:"// Taller · 49 mods · 70.700 llaves",h1:"Calculadora de <span>modificaciones</span> del tanque",lead:"Registra tu progreso en cada modificación del tanque y mira cuántas llaves doradas te faltan para cada vehículo.",home:"Inicio CØSMØS AURA",language:"Idioma",example:"Progreso de ejemplo (Lv 110, 4/10). Pon el tuyo abajo.",startZero:"Empezar desde cero",progress:"Tu progreso",saved:"Guardado en este dispositivo",notSaved:"No guardado (almacenamiento bloqueado)",spent:"Gastadas",remaining:"Restantes",done:"Mods completadas",working:"En curso: <b>{name}</b> · {p}/{max} · {w} llaves para terminar ({per} por punto)",allMaxed:"Todas las modificaciones al máximo. Destroyer-EX completo.",vehicles:"Vehículos",toUnlock:"Llaves que faltan para desbloquear",unlocked:"Desbloqueado",ready:"Listo",left:"faltan {n}",planner:"Ajuste rápido y planificador",lastDone:"Última mod completada",none:"Ninguna aún",onHand:"Llaves doradas disponibles",onHandPh:"ej. 2.500",planEmpty:"Introduce tus llaves disponibles para ver hasta dónde llegas.",reach:"Llegarías a",allMaxShort:"Las 49 al máximo",used:"Llaves usadas",leftover:"sobran {n}",unlockNow:"Desbloqueable ya (+{n} de sobra)",short:"Faltan {n}",still:"Aún necesarias después",name:"Nombre en el juego",copy:"Copiar para Discord",reset:"Reiniciar",tapAgain:"Toca otra vez",copyNote:"Copia un resumen de una línea para pegar en el canal de la alianza.",copied:"Copiado:",tip:"Consejo: toca cualquier mod para ir allí. Todas las anteriores pasan a MAX; luego usa + o MAX en esa mod.",era:"Era {name}",mods:"{d}/{n} mods",total:"{n} en total",perPt:"{n}/pt",vehicle:"VEHÍCULO",undo:"DESHACER",tClearedAbove:"Progreso por encima de Lv {lv} borrado.",tLowered:"Lv {lv} reducido.",tSetTo:"Fijado en Lv {lv}. Progreso superior borrado.",tSetBack:"Progreso devuelto a la mod elegida.",tAll:"Todo el progreso borrado.",footer:"Las mods se desbloquean en orden, como en el panel de Modificaciones del juego. Costes de llaves de {link} (verificados en el juego, ago. 2026). El progreso se guarda solo en este navegador.",discord:"🔧 {who} · Mods del tanque: {where} · {s} gastadas · faltan {r}",discordNext:" · {n} para {v}",member:"Miembro de CØSMØS AURA",discordMax:"las 49 mods al máximo"},
+pl:{sub:"Modyfikacje czołgu",eyebrow:"// Warsztat · 49 modyfikacji · 70 700 kluczy",h1:"Kalkulator <span>modyfikacji</span> czołgu",lead:"Zapisuj postęp każdej modyfikacji czołgu i sprawdź, ile złotych kluczy potrzebujesz do każdego pojazdu.",home:"Strona główna CØSMØS AURA",language:"Język",example:"Przykładowy postęp (Lv 110, 4/10). Ustaw swój poniżej.",startZero:"Zacznij od zera",progress:"Twój postęp",saved:"Zapisano na tym urządzeniu",notSaved:"Nie zapisano (pamięć zablokowana)",spent:"Wydane",remaining:"Pozostało",done:"Ukończone mody",working:"W trakcie: <b>{name}</b> · {p}/{max} · {w} kluczy do końca ({per} za punkt)",allMaxed:"Wszystkie modyfikacje na maksa. Destroyer-EX ukończony.",vehicles:"Pojazdy",toUnlock:"Klucze do odblokowania",unlocked:"Odblokowany",ready:"Gotowe",left:"brakuje {n}",planner:"Szybkie ustawienie i planer",lastDone:"Ostatnia ukończona modyfikacja",none:"Jeszcze żadna",onHand:"Posiadane złote klucze",onHandPh:"np. 2 500",planEmpty:"Wpisz posiadane klucze, aby zobaczyć, jak daleko zajdziesz.",reach:"Dojdziesz do",allMaxShort:"Wszystkie 49 na maksa",used:"Zużyte klucze",leftover:"zostanie {n}",unlockNow:"Do odblokowania teraz (+{n} zapasu)",short:"Brakuje {n}",still:"Potem jeszcze potrzeba",name:"Nick w grze",copy:"Kopiuj na Discord",reset:"Resetuj",tapAgain:"Stuknij ponownie",copyNote:"Kopiuje jednolinijkowe podsumowanie do wklejenia na kanale sojuszu.",copied:"Skopiowano:",tip:"Wskazówka: stuknij dowolną modyfikację, aby do niej przejść. Wszystkie wcześniejsze ustawią się na MAX, potem użyj + lub MAX.",era:"Era {name}",mods:"{d}/{n} modów",total:"{n} łącznie",perPt:"{n}/pkt",vehicle:"POJAZD",undo:"COFNIJ",tClearedAbove:"Usunięto postęp powyżej Lv {lv}.",tLowered:"Obniżono Lv {lv}.",tSetTo:"Ustawiono Lv {lv}. Postęp wyżej usunięty.",tSetBack:"Postęp cofnięty do wybranej modyfikacji.",tAll:"Cały postęp usunięty.",footer:"Modyfikacje odblokowują się po kolei, jak w panelu Modyfikacji w grze. Koszty kluczy z {link} (sprawdzone w grze, sie 2026). Postęp zapisuje się tylko w tej przeglądarce.",discord:"🔧 {who} · Mody czołgu: {where} · wydane {s} · zostało {r}",discordNext:" · {n} do {v}",member:"Członek CØSMØS AURA",discordMax:"wszystkie 49 modów na maksa"},
+tr:{sub:"Tank Modifikasyonları",eyebrow:"// Atölye · 49 mod · 70.700 anahtar",h1:"Tank <span>Modifikasyon</span> Hesaplayıcı",lead:"Her tank modunda ilerlemeni kaydet ve her araç için kaç altın anahtar gerektiğini gör.",home:"CØSMØS AURA ana sayfa",language:"Dil",example:"Örnek ilerleme (Lv 110, 4/10). Kendininkini aşağıdan ayarla.",startZero:"Sıfırdan başla",progress:"İlerlemen",saved:"Bu cihaza kaydedildi",notSaved:"Kaydedilmedi (depolama engelli)",spent:"Harcanan",remaining:"Kalan",done:"Biten modlar",working:"Şu an: <b>{name}</b> · {p}/{max} · bitirmek için {w} anahtar (puan başı {per})",allMaxed:"Tüm modifikasyonlar maksimumda. Destroyer-EX tamamlandı.",vehicles:"Araçlar",toUnlock:"Kilidi açmak için kalan anahtar",unlocked:"Açıldı",ready:"Hazır",left:"{n} kaldı",planner:"Hızlı ayar ve planlayıcı",lastDone:"Tamamladığın son mod",none:"Henüz yok",onHand:"Eldeki altın anahtarlar",onHandPh:"örn. 2.500",planEmpty:"Ne kadar ilerleyeceğini görmek için eldeki anahtarları gir.",reach:"Ulaşacağın yer",allMaxShort:"49'u da maksimum",used:"Kullanılan anahtar",leftover:"{n} artar",unlockNow:"Şimdi açılabilir (+{n} fazla)",short:"{n} eksik",still:"Sonrasında gereken",name:"Oyun içi ad",copy:"Discord için kopyala",reset:"Sıfırla",tapAgain:"Tekrar dokun",copyNote:"İttifak kanalına yapıştırabileceğin tek satırlık özeti kopyalar.",copied:"Kopyalandı:",tip:"İpucu: Bir moda dokunarak oraya atla. Öncekilerin hepsi MAX olur, sonra o modda + veya MAX kullan.",era:"{name} dönemi",mods:"{d}/{n} mod",total:"toplam {n}",perPt:"{n}/puan",vehicle:"ARAÇ",undo:"GERİ AL",tClearedAbove:"Lv {lv} üstündeki ilerleme silindi.",tLowered:"Lv {lv} düşürüldü.",tSetTo:"Lv {lv} olarak ayarlandı. Üstündeki ilerleme silindi.",tSetBack:"İlerleme seçilen moda geri alındı.",tAll:"Tüm ilerleme silindi.",footer:"Modlar oyundaki Modifikasyonlar panelindeki gibi sırayla açılır. Anahtar maliyetleri {link} kaynaklı (oyunda doğrulandı, Ağu 2026). İlerleme yalnızca bu tarayıcıda saklanır.",discord:"🔧 {who} · Tank modları: {where} · {s} harcandı · {r} kaldı",discordNext:" · {v} için {n}",member:"CØSMØS AURA üyesi",discordMax:"49 modun hepsi maksimum"},
+zh:{sub:"坦克改装",eyebrow:"// 改装车间 · 49项改装 · 70,700 扳手",h1:"坦克<span>改装</span>计算器",lead:"记录每项坦克改装的进度，查看解锁每辆载具还需要多少金扳手。",home:"CØSMØS AURA 主页",language:"语言",example:"当前为示例进度（Lv 110，4/10）。请在下方设置你自己的进度。",startZero:"从零开始",progress:"你的进度",saved:"已保存在此设备",notSaved:"未保存（存储被阻止）",spent:"已花费",remaining:"剩余",done:"已完成改装",working:"进行中：<b>{name}</b> · {p}/{max} · 还需 {w} 扳手（每点 {per}）",allMaxed:"所有改装已满级。Destroyer-EX 已完成。",vehicles:"载具",toUnlock:"解锁还需扳手",unlocked:"已解锁",ready:"就绪",left:"还差 {n}",planner:"快速设置与规划",lastDone:"最后完成的改装",none:"暂无",onHand:"现有金扳手",onHandPh:"例如 2,500",planEmpty:"输入现有扳手数量，查看能升到哪里。",reach:"可达到",allMaxShort:"49项全部满级",used:"使用扳手",leftover:"剩余 {n}",unlockNow:"现在可解锁（多出 {n}）",short:"还差 {n}",still:"之后仍需",name:"游戏名",copy:"复制到 Discord",reset:"重置",tapAgain:"再点一次",copyNote:"复制一行进度摘要，可粘贴到联盟频道。",copied:"已复制：",tip:"提示：点击任意改装即可跳转，之前的改装全部设为满级，然后在该改装上用 + 或 MAX。",era:"{name} 时代",mods:"{d}/{n} 项",total:"共 {n}",perPt:"{n}/点",vehicle:"载具",undo:"撤销",tClearedAbove:"已清除 Lv {lv} 以上的进度。",tLowered:"Lv {lv} 已降低。",tSetTo:"已设为 Lv {lv}，其上进度已清除。",tSetBack:"进度已退回到所选改装。",tAll:"已清除全部进度。",footer:"改装按顺序解锁，与游戏内改装面板一致。扳手消耗数据来自 {link}（2026年8月游戏内核实）。进度仅保存在此浏览器中。",discord:"🔧 {who} · 坦克改装：{where} · 已花费 {s} · 还需 {r}",discordNext:" · 距 {v} 还差 {n}",member:"CØSMØS AURA 成员",discordMax:"49项改装全部满级"},
+ko:{sub:"탱크 개조",eyebrow:"// 정비소 · 개조 49개 · 렌치 70,700",h1:"탱크 <span>개조</span> 계산기",lead:"모든 탱크 개조 진행도를 기록하고 각 차량까지 황금 렌치가 몇 개 필요한지 확인하세요.",home:"CØSMØS AURA 홈",language:"언어",example:"예시 진행도입니다 (Lv 110, 4/10). 아래에서 직접 설정하세요.",startZero:"처음부터 시작",progress:"내 진행도",saved:"이 기기에 저장됨",notSaved:"저장 안 됨 (저장소 차단)",spent:"사용",remaining:"남음",done:"완료한 개조",working:"진행 중: <b>{name}</b> · {p}/{max} · 완료까지 렌치 {w}개 (포인트당 {per})",allMaxed:"모든 개조가 최대입니다. Destroyer-EX 완성.",vehicles:"차량",toUnlock:"해제까지 남은 렌치",unlocked:"해제됨",ready:"준비 완료",left:"{n} 남음",planner:"빠른 설정 및 플래너",lastDone:"마지막으로 완료한 개조",none:"아직 없음",onHand:"보유 황금 렌치",onHandPh:"예: 2,500",planEmpty:"보유 렌치를 입력하면 어디까지 갈 수 있는지 보여줍니다.",reach:"도달 지점",allMaxShort:"49개 모두 최대",used:"사용할 렌치",leftover:"{n} 남음",unlockNow:"지금 해제 가능 (+{n} 여유)",short:"{n} 부족",still:"그 후 필요량",name:"게임 닉네임",copy:"Discord용 복사",reset:"초기화",tapAgain:"한 번 더 탭",copyNote:"연맹 채널에 붙여넣을 한 줄 요약을 복사합니다.",copied:"복사됨:",tip:"팁: 개조를 탭하면 그 위치로 이동합니다. 이전 개조는 모두 MAX가 되고, 그 개조는 + 또는 MAX로 올리세요.",era:"{name} 시대",mods:"{d}/{n} 개조",total:"총 {n}",perPt:"{n}/포인트",vehicle:"차량",undo:"되돌리기",tClearedAbove:"Lv {lv} 이후 진행도를 지웠습니다.",tLowered:"Lv {lv}을(를) 낮췄습니다.",tSetTo:"Lv {lv}(으)로 설정했습니다. 이후 진행도는 지워졌습니다.",tSetBack:"선택한 개조로 진행도를 되돌렸습니다.",tAll:"모든 진행도를 지웠습니다.",footer:"개조는 게임 내 개조 화면처럼 순서대로 해제됩니다. 렌치 비용 출처: {link} (2026년 8월 게임 내 확인). 진행도는 이 브라우저에만 저장됩니다.",discord:"🔧 {who} · 탱크 개조: {where} · {s} 사용 · {r} 남음",discordNext:" · {v}까지 {n}",member:"CØSMØS AURA 멤버",discordMax:"개조 49개 모두 최대"},
+id:{sub:"Modifikasi Tank",eyebrow:"// Bengkel · 49 mod · 70.700 kunci",h1:"Kalkulator <span>Modifikasi</span> Tank",lead:"Catat progres setiap modifikasi tank dan lihat berapa kunci pas emas yang kamu butuhkan untuk tiap kendaraan.",home:"Beranda CØSMØS AURA",language:"Bahasa",example:"Menampilkan contoh progres (Lv 110, 4/10). Atur milikmu di bawah.",startZero:"Mulai dari nol",progress:"Progresmu",saved:"Tersimpan di perangkat ini",notSaved:"Tidak tersimpan (penyimpanan diblokir)",spent:"Terpakai",remaining:"Sisa",done:"Mod selesai",working:"Sedang dikerjakan: <b>{name}</b> · {p}/{max} · {w} kunci lagi ({per} per poin)",allMaxed:"Semua modifikasi sudah maksimal. Destroyer-EX selesai.",vehicles:"Kendaraan",toUnlock:"Kunci tersisa untuk membuka",unlocked:"Terbuka",ready:"Siap",left:"kurang {n}",planner:"Atur cepat & perencana",lastDone:"Mod terakhir yang selesai",none:"Belum ada",onHand:"Kunci emas yang dimiliki",onHandPh:"mis. 2.500",planEmpty:"Masukkan kunci yang kamu punya untuk melihat sejauh mana.",reach:"Kamu akan sampai",allMaxShort:"Semua 49 maksimal",used:"Kunci terpakai",leftover:"sisa {n}",unlockNow:"Bisa dibuka sekarang (+{n} lebih)",short:"Kurang {n}",still:"Masih dibutuhkan setelahnya",name:"Nama dalam game",copy:"Salin untuk Discord",reset:"Atur ulang",tapAgain:"Ketuk lagi",copyNote:"Menyalin ringkasan satu baris untuk ditempel di kanal aliansi.",copied:"Disalin:",tip:"Tips: ketuk mod mana pun untuk lompat ke sana. Semua mod sebelumnya jadi MAX, lalu pakai + atau MAX di mod itu.",era:"Era {name}",mods:"{d}/{n} mod",total:"total {n}",perPt:"{n}/poin",vehicle:"KENDARAAN",undo:"BATAL",tClearedAbove:"Progres di atas Lv {lv} dihapus.",tLowered:"Lv {lv} diturunkan.",tSetTo:"Diatur ke Lv {lv}. Progres di atasnya dihapus.",tSetBack:"Progres dikembalikan ke mod yang dipilih.",tAll:"Semua progres dihapus.",footer:"Mod terbuka berurutan, sama seperti panel Modifikasi di game. Biaya kunci dari {link} (dicek di game, Agu 2026). Progres hanya disimpan di browser ini.",discord:"🔧 {who} · Mod tank: {where} · {s} terpakai · sisa {r}",discordNext:" · {n} lagi ke {v}",member:"Anggota CØSMØS AURA",discordMax:"semua 49 mod maksimal"},
+ar:{sub:"تعديلات الدبابة",eyebrow:"// الورشة · 49 تعديلًا · 70,700 مفتاح",h1:"حاسبة <span>تعديلات</span> الدبابة",lead:"سجّل تقدّمك في كل تعديل للدبابة واعرف كم مفتاح ربط ذهبي تحتاج لكل مركبة.",home:"صفحة CØSMØS AURA الرئيسية",language:"اللغة",example:"هذا تقدّم تجريبي (Lv 110، 4/10). اضبط تقدّمك أدناه.",startZero:"ابدأ من الصفر",progress:"تقدّمك",saved:"محفوظ على هذا الجهاز",notSaved:"غير محفوظ (التخزين محظور)",spent:"المصروف",remaining:"المتبقي",done:"التعديلات المكتملة",working:"قيد العمل: <b>{name}</b> · {p}/{max} · {w} مفتاح للإكمال ({per} لكل نقطة)",allMaxed:"جميع التعديلات في الحد الأقصى. اكتملت Destroyer-EX.",vehicles:"المركبات",toUnlock:"المفاتيح المتبقية للفتح",unlocked:"مفتوحة",ready:"جاهزة",left:"متبقٍ {n}",planner:"إعداد سريع ومخطط",lastDone:"آخر تعديل أكملته",none:"لا شيء بعد",onHand:"المفاتيح الذهبية لديك",onHandPh:"مثال 2,500",planEmpty:"أدخل عدد المفاتيح لديك لترى إلى أين تصل.",reach:"ستصل إلى",allMaxShort:"جميع الـ49 في الحد الأقصى",used:"المفاتيح المستخدمة",leftover:"يتبقى {n}",unlockNow:"يمكن فتحها الآن (+{n} إضافية)",short:"ينقص {n}",still:"المطلوب بعد ذلك",name:"الاسم في اللعبة",copy:"نسخ لـ Discord",reset:"إعادة ضبط",tapAgain:"اضغط مرة أخرى",copyNote:"ينسخ ملخصًا من سطر واحد للصقه في قناة التحالف.",copied:"تم النسخ:",tip:"نصيحة: اضغط على أي تعديل للانتقال إليه. تُضبط كل التعديلات السابقة على MAX، ثم استخدم + أو MAX على ذلك التعديل.",era:"حقبة {name}",mods:"{d}/{n} تعديلات",total:"الإجمالي {n}",perPt:"{n}/نقطة",vehicle:"مركبة",undo:"تراجع",tClearedAbove:"تم مسح التقدّم فوق Lv {lv}.",tLowered:"تم خفض Lv {lv}.",tSetTo:"تم الضبط على Lv {lv}. مُسح التقدّم الأعلى.",tSetBack:"أُعيد التقدّم إلى التعديل المختار.",tAll:"تم مسح كل التقدّم.",footer:"تُفتح التعديلات بالترتيب كما في لوحة التعديلات داخل اللعبة. تكاليف المفاتيح من {link} (تم التحقق داخل اللعبة، أغسطس 2026). يُحفظ التقدّم في هذا المتصفح فقط.",discord:"🔧 {who} · تعديلات الدبابة: {where} · المصروف {s} · المتبقي {r}",discordNext:" · {n} حتى {v}",member:"عضو CØSMØS AURA",discordMax:"جميع التعديلات الـ49 في الحد الأقصى"}
+};
+const LANG_KEY="cosmos-lang";
+function pickLang(){
+  try{const s=localStorage.getItem(LANG_KEY);if(s&&I18N[s])return s}catch(e){}
+  const list=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"]);
+  for(const l of list){const p=String(l).toLowerCase().split("-")[0];if(I18N[p])return p}
+  return "en";
+}
+let LANG=pickLang();
+function t(k,v){let s=(I18N[LANG]&&I18N[LANG][k])??I18N.en[k]??k;if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s}
+
+/* ---------- Data ---------- */
+// [level, name, tier, total wrenches, max sub-points, isVehicle]
+const MODS=[
+[0,"Elite Weapon Modification","Intern 30%",5,5],[5,"Extra Grenades","Intern 55%",5,5],[10,"Elite Tire Modification","Intern 67%",5,5],[15,"Grenade Launcher Upgrade","Intern 92%",5,5],
+[20,"Elite Weapon Modification","Novice 5%",10,5],[25,"Heavy Grenades","Novice 30%",10,5],[30,"Elite Tire Modification","Novice 51%",20,5],[35,"Grenade Launcher Transformation","Novice 75%",20,5],
+[40,"Elite Trunk Modification","Novice 90%",30,5],[45,"Cheetah Armored Vehicle","Veteran 5%",40,5,1],[50,"Elite Weapon Modification","Veteran 29%",40,5],[55,"Disturbance Magnetic Storm","Veteran 47%",60,5],
+[60,"Elite Tire Modification","Veteran 65%",90,5],[65,"Magnetic Storm Shield","Veteran 89%",90,5],[70,"Elite Weapon Modification","Elite 5%",100,5],[75,"Plasma Chain","Elite 27%",160,8],
+[80,"Elite Tire Modification","Elite 35%",200,8],[85,"Ultimate Magnetic Storm","Elite 52%",240,8],[90,"Elite Trunk Modification","Elite 70%",280,8],[95,"Hercules","Elite 90%",320,8,1],
+[100,"Elite Weapon Modification","Expert 4%",360,8],[105,"War Frenzy","Expert 17%",400,8],[110,"Elite Tire Modification","Expert 30%",500,10],[115,"Thermo Bomb","Expert 41%",740,10],
+[120,"Elite Weapon Modification","Expert 52%",740,10],[125,"Rapid Reload","Expert 65%",1000,10],[130,"Elite Tire Modification","Expert 79%",1000,10],[135,"Inferno Furnace","Expert 91%",1240,10],
+[140,"Elite Trunk Modification","Master 6%",1240,10],[145,"Destroyer","Master 20%",1490,10,1],[150,"Elite Weapon Modification","Master 35%",1490,10],[155,"Apocalypse Vision","Master 50%",2090,10],
+[160,"Elite Tire Modification","Master 77%",2090,10],[165,"Bio-Virus","Master 92%",2390,10],[170,"Elite Weapon Modification","Grandmaster 5%",2400,10],[175,"Preemptive Strike","Grandmaster 16%",2700,10],
+[180,"Elite Tire Modification","Grandmaster 28%",2700,10],[185,"Shield Boost","Grandmaster 40%",3000,10],[190,"Elite Trunk Modification","Grandmaster 53%",3000,10],[195,"Destroyer-EX","Grandmaster 65%",3000,10,1],
+[200,"Elite Weapon Modification","Grandmaster 78%",3000,10],[205,"Phase Amp","Grandmaster 90%",3600,10],[210,"Elite Tire Modification","Modding Overlord 0%",3600,10],[215,"Light Rift Split","Modding Overlord 25%",3600,10],
+[220,"Elite Weapon Modification","Modding Overlord 45%",4200,10],[225,"Rapid Rushfire","Modding Overlord 60%",4200,10],[230,"Elite Tire Modification","Modding Overlord 75%",4200,10],[235,"Phase Ascend","Modding Overlord 90%",4200,10],
+[240,"Elite Trunk Modification","Modding Overlord 100%",4800,10]
+].map(([lv,name,tier,cost,max,veh])=>({lv,name,tier,cost,max,per:cost/max,veh:!!veh}));
+
+const ERAS=[
+  {name:"Cheetah",from:0,to:18,range:"Lv 0–90",color:"var(--e0)",art:"cheetah"},
+  {name:"Hercules",from:19,to:28,range:"Lv 95–140",color:"var(--e1)",art:"hercules"},
+  {name:"Destroyer",from:29,to:38,range:"Lv 145–190",color:"var(--e2)",art:"destroyer"},
+  {name:"Destroyer-EX",from:39,to:48,range:"Lv 195–240",color:"var(--e3)",art:"ex"}
+];
+const VEH=[{name:"Cheetah",i:9,era:0},{name:"Hercules",i:19,era:1},{name:"Destroyer",i:29,era:2},{name:"Destroyer-EX",i:39,era:3}];
+const CUM=[0];MODS.forEach((m,i)=>CUM.push(CUM[i]+m.cost));
+const TOTAL=CUM[MODS.length];
+
+const ART={
+cheetah:`<svg viewBox="0 0 160 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 52 L22 38 L46 34 L58 24 L104 24 L118 34 L142 38 L148 52 Z" fill="rgba(255,255,255,.04)"/><path d="M62 28 L100 28 L108 34 L58 34 Z"/><path d="M78 24 L80 16 L96 16 L98 24"/><path d="M96 19 L132 17"/><circle cx="44" cy="56" r="11" fill="#000"/><circle cx="44" cy="56" r="4"/><circle cx="118" cy="56" r="11" fill="#000"/><circle cx="118" cy="56" r="4"/><path d="M8 66 H152" stroke-width="1" opacity=".35"/></svg>`,
+hercules:`<svg viewBox="0 0 160 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 54 L14 34 L38 30 L44 22 L128 22 L136 32 L150 36 L150 54 Z" fill="rgba(255,255,255,.04)"/><path d="M64 22 L68 12 L104 12 L108 22"/><path d="M104 15 L150 13 M104 19 L146 18"/><rect x="20" y="36" width="14" height="8"/><circle cx="34" cy="58" r="9" fill="#000"/><circle cx="34" cy="58" r="3"/><circle cx="80" cy="58" r="9" fill="#000"/><circle cx="80" cy="58" r="3"/><circle cx="126" cy="58" r="9" fill="#000"/><circle cx="126" cy="58" r="3"/><path d="M6 68 H154" stroke-width="1" opacity=".35"/></svg>`,
+destroyer:`<svg viewBox="0 0 160 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="46" width="124" height="20" rx="10" fill="#000"/><g stroke-width="1.6"><circle cx="24" cy="56" r="5"/><circle cx="42" cy="58" r="5"/><circle cx="60" cy="58" r="5"/><circle cx="78" cy="58" r="5"/><circle cx="96" cy="58" r="5"/><circle cx="114" cy="58" r="5"/><circle cx="126" cy="54" r="4"/></g><path d="M10 46 L20 36 L130 36 L140 46 Z" fill="rgba(255,255,255,.04)"/><path d="M42 36 L50 22 L100 20 L110 30 L110 36"/><path d="M108 25 L156 23 L156 28 L109 30"/><path d="M64 20 L66 12 L80 12"/></svg>`,
+ex:`<svg viewBox="0 0 160 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="48" width="132" height="20" rx="10" fill="#000"/><g stroke-width="1.6"><circle cx="20" cy="58" r="5"/><circle cx="38" cy="60" r="5"/><circle cx="56" cy="60" r="5"/><circle cx="74" cy="60" r="5"/><circle cx="92" cy="60" r="5"/><circle cx="110" cy="60" r="5"/><circle cx="128" cy="56" r="4"/></g><path d="M6 48 L16 36 L134 36 L146 48 Z" fill="rgba(255,255,255,.04)"/><path d="M34 36 L44 18 L104 16 L118 28 L118 36 Z" fill="rgba(255,255,255,.05)"/><path d="M116 21 L158 19 M116 27 L158 25"/><path d="M58 16 L56 4 M62 16 L66 8"/><path d="M50 26 H100" stroke-dasharray="3 3" opacity=".7"/><path d="M20 44 H130" stroke-width="1" opacity=".5"/></svg>`
+};
+const HERO=`<svg viewBox="0 0 300 170" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" role="img" aria-label="Line drawing of a Destroyer-EX tank"><ellipse cx="150" cy="150" rx="140" ry="11" stroke-opacity=".35"/><g transform="translate(10 20) scale(1.75)">${ART.ex.replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"")}</g></svg>`;
+const WRENCH=`<svg class="wr" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 6.3a6 6 0 0 1-7.9 7.2l-7.4 7.4a2 2 0 0 1-2.8-2.8l7.4-7.4a6 6 0 0 1 7.2-7.9l-3.5 3.5.7 2.8 2.8.7z"/></svg>`;
+
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const KEY="cosmos-tank-mods-v1";
+const EXAMPLE={idx:22,pts:4};
+let st={idx:0,pts:0,name:"",example:false};
+let openEras=null,undoState=null,toastTimer=null,savedOK=true;
+
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(typeof d.idx==="number"){st={...st,...d};openEras=d.open||null;return}}}catch(e){}
+  st={...st,...EXAMPLE,example:true};
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({idx:st.idx,pts:st.pts,name:st.name,example:st.example,open:openEras}));savedOK=true}catch(e){savedOK=false}
+  $("saveStatus").textContent=t(savedOK?"saved":"notSaved");
+}
+function spentOf(s){return s.idx>=MODS.length?TOTAL:CUM[s.idx]+s.pts*MODS[s.idx].per}
+function ptsOf(i){return i<st.idx?MODS[i].max:i===st.idx?st.pts:0}
+function setState(n,undoMsg){
+  const prev={idx:st.idx,pts:st.pts};
+  if(n.idx<MODS.length&&n.pts>=MODS[n.idx].max){n.idx++;n.pts=0}
+  if(n.idx>=MODS.length){n.idx=MODS.length;n.pts=0}
+  const cleared=spentOf(prev)>spentOf(n)&&undoMsg;
+  st.idx=n.idx;st.pts=n.pts;st.example=false;
+  save();render();
+  if(cleared)showToast(undoMsg,prev);
+}
+function showToast(msg,prev){
+  undoState=prev;$("toastTxt").textContent=msg;$("undoBtn").textContent=t("undo");$("toast").hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$("toast").hidden=true;undoState=null},6000);
+}
+$("undoBtn").onclick=()=>{if(undoState){st.idx=undoState.idx;st.pts=undoState.pts;save();render()}$("toast").hidden=true;undoState=null};
+
+function plus(i){if(i<st.idx)return;if(i===st.idx)setState({idx:i,pts:st.pts+1});else setState({idx:i,pts:1})}
+function minus(i){
+  if(i<st.idx){const hadAbove=spentOf(st)>CUM[i+1];setState({idx:i,pts:MODS[i].max-1},hadAbove?t("tClearedAbove",{lv:MODS[i].lv}):t("tLowered",{lv:MODS[i].lv}))}
+  else if(i===st.idx&&st.pts>0)setState({idx:i,pts:st.pts-1});
+}
+function maxOut(i){if(i>=st.idx)setState({idx:i+1,pts:0})}
+function tapMod(i){if(i===st.idx)return;setState({idx:i,pts:0},i<st.idx?t("tSetTo",{lv:MODS[i].lv}):null)}
+function eraOfIdx(i){return ERAS.findIndex(e=>i>=e.from&&i<=e.to)}
+
+/* ---------- Static text ---------- */
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.documentElement.dir=LANG==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t(el.dataset.i));
+  $("h1").innerHTML=t("h1");
+  $("homeBtn").setAttribute("aria-label",t("home"));$("homeBtn").title=t("home");
+  $("lang").setAttribute("aria-label",t("language"));
+  $("onhand").placeholder=t("onHandPh");
+  $("copyNote").textContent=t("copyNote");
+  $("footer").innerHTML=t("footer",{link:'<a href="https://lastz.gg/calculators/tank-modifications" target="_blank" rel="noopener">lastz.gg</a>'});
+  $("saveStatus").textContent=t(savedOK?"saved":"notSaved");
+  $("jump").innerHTML=`<option value="0">${t("none")}</option>`+MODS.map((m,i)=>`<option value="${i+1}">Lv ${m.lv} · ${m.name}</option>`).join("");
+  render();
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const spent=spentOf(st),rem=TOTAL-spent,done=Math.min(st.idx,MODS.length);
+  $("exampleBanner").hidden=!st.example;
+  $("sSpent").innerHTML=WRENCH+fmt(spent);
+  $("sRem").textContent=fmt(rem);
+  $("sDone").textContent=done+"/49";
+  $("pct").textContent=(spent/TOTAL*100).toFixed(1)+"%";
+  let tr=ERAS.map(e=>`<span style="width:${(CUM[e.to+1]-CUM[e.from])/TOTAL*100}%;background:${e.color}"></span>`).join("");
+  ERAS.slice(1).forEach(e=>tr+=`<i style="left:${CUM[e.from]/TOTAL*100}%"></i>`);
+  tr+=`<div class="fill" style="width:${spent/TOTAL*100}%"></div>`;
+  $("track").innerHTML=tr;
+  if(st.idx>=MODS.length){$("posLv").textContent="Lv 240";$("posTxt").textContent=t("allMaxed")}
+  else{const m=MODS[st.idx];$("posLv").textContent="Lv "+m.lv;
+    $("posTxt").innerHTML=t("working",{name:m.name,p:st.pts,max:m.max,w:fmt((m.max-st.pts)*m.per),per:fmt(m.per)})}
+  $("fleet").innerHTML=VEH.map(v=>{
+    const need=Math.max(0,CUM[v.i+1]-spent),on=need===0,e=ERAS[v.era];
+    return `<div class="veh${on?" on":""}" style="--e:${e.color}">${on?`<span class="chip">${t("unlocked")}</span>`:""}${ART[e.art]}<b>${v.name}</b><span class="lvl">Lv ${MODS[v.i].lv}</span><span class="left">${on?t("ready"):t("left",{n:fmt(need)})}</span></div>`}).join("");
+  $("jump").value=String(st.idx);
+  renderPlan();
+  const curEra=eraOfIdx(Math.min(st.idx,MODS.length-1));
+  if(!openEras)openEras=ERAS.map((_,k)=>k===curEra);
+  $("eras").innerHTML=ERAS.map((e,k)=>{
+    const eTot=CUM[e.to+1]-CUM[e.from],eSpent=Math.min(Math.max(spent-CUM[e.from],0),eTot);
+    const eDone=Math.max(0,Math.min(st.idx,e.to+1)-e.from),n=e.to-e.from+1;
+    let rows="";
+    for(let i=e.from;i<=e.to;i++){
+      const m=MODS[i],p=ptsOf(i),cls=i<st.idx?"done":i===st.idx?"active":"";
+      rows+=`<div class="mod ${cls}${m.veh?" veh-row":""}" data-i="${i}" tabindex="0" role="button" aria-label="${m.name} Lv ${m.lv}">
+        <span class="lvb">${m.lv}</span>
+        <div class="nm"><b>${m.name}${m.veh?`<span class="vtag">${t("vehicle")}</span>`:""}</b><span>${m.tier} · ${t("total",{n:fmt(m.cost)})} · ${t("perPt",{n:fmt(m.per)})}</span></div>
+        <div class="ctl"><button type="button" data-a="m" data-i="${i}" aria-label="−" ${p===0?"disabled":""}>−</button><output>${p}/${m.max}</output><button type="button" data-a="p" data-i="${i}" aria-label="+" ${p===m.max?"disabled":""}>+</button><button type="button" class="mx" data-a="x" data-i="${i}" ${p===m.max?"disabled":""}>MAX</button></div>
+        ${cls==="active"?`<div class="pbar"><i style="width:${p/m.max*100}%"></i></div>`:""}
+      </div>`}
+    return `<details class="era" data-k="${k}" style="--e:${e.color}" ${openEras[k]?"open":""}>
+      <summary>${ART[e.art].replace('<svg ','<svg class="icon" ')}
+        <div class="eh"><b>${t("era",{name:e.name})}</b><span>${e.range} · ${t("mods",{d:eDone,n})} · ${fmt(eSpent)} / ${fmt(eTot)}</span><div class="emini"><i style="width:${eSpent/eTot*100}%"></i></div></div>
+        <span class="chev">›</span></summary>
+      <div class="mods">${rows}</div></details>`}).join("");
+  $("eras").querySelectorAll("details").forEach(d=>d.addEventListener("toggle",()=>{openEras[+d.dataset.k]=d.open;save()}));
+}
+
+function renderPlan(){
+  const W=Number(String($("onhand").value).replace(/[^\d]/g,""))||0;
+  const out=$("planOut");
+  if(!W){out.innerHTML=`<div><span>${t("planEmpty")}</span></div>`;return}
+  let budget=W,i=st.idx,p=st.pts;
+  while(i<MODS.length){const m=MODS[i];const can=Math.min(m.max-p,Math.floor(budget/m.per+1e-9));budget-=can*m.per;p+=can;if(p>=m.max){i++;p=0}else break}
+  const used=W-budget;
+  const reach=i>=MODS.length?t("allMaxShort"):`Lv ${MODS[i].lv} ${MODS[i].name} · ${p}/${MODS[i].max}`;
+  const after=spentOf(st)+used;
+  const nextV=VEH.find(v=>CUM[v.i+1]>spentOf(st));
+  let vLine="";
+  if(nextV){const need=CUM[nextV.i+1]-spentOf(st);vLine=need<=W?`<div><span>${nextV.name}</span><strong style="color:var(--good)">${t("unlockNow",{n:fmt(W-need)})}</strong></div>`:`<div><span>${nextV.name}</span><strong>${t("short",{n:fmt(need-W)})}</strong></div>`}
+  out.innerHTML=`<div><span>${t("reach")}</span><strong>${reach}</strong></div><div><span>${t("used")}</span><strong>${fmt(used)}${budget>0&&i<MODS.length?` · ${t("leftover",{n:fmt(budget)})}`:""}</strong></div>${vLine}<div><span>${t("still")}</span><strong>${fmt(TOTAL-after)}</strong></div>`;
+}
+
+/* ---------- Events ---------- */
+$("eras").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");
+  if(b){e.preventDefault();({m:minus,p:plus,x:maxOut})[b.dataset.a](+b.dataset.i);return}
+  const row=e.target.closest(".mod[data-i]");if(row)tapMod(+row.dataset.i);
+});
+$("eras").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"&&e.key!==" ")return;const row=e.target.closest(".mod[data-i]");
+  if(row&&e.target===row){e.preventDefault();tapMod(+row.dataset.i)}
+});
+$("jump").addEventListener("change",e=>{const v=+e.target.value;const prev=spentOf(st);setState({idx:v,pts:0},spentOf({idx:v,pts:0})<prev?t("tSetBack"):null);openEras=null;render()});
+$("onhand").addEventListener("input",e=>{const el=e.target;const n=Number(el.value.replace(/[^\d]/g,""));el.value=n?fmt(n):"";renderPlan()});
+$("pname").addEventListener("input",e=>{st.name=e.target.value.trim();save()});
+$("clearExample").onclick=()=>{st.example=false;st.idx=0;st.pts=0;openEras=null;save();render()};
+let resetArmed=false;
+$("resetBtn").onclick=()=>{
+  if(!resetArmed){resetArmed=true;$("resetBtn").textContent=t("tapAgain");setTimeout(()=>{resetArmed=false;$("resetBtn").textContent=t("reset")},3000);return}
+  resetArmed=false;$("resetBtn").textContent=t("reset");
+  const prev={idx:st.idx,pts:st.pts};st.idx=0;st.pts=0;st.example=false;openEras=null;save();render();showToast(t("tAll"),prev);
+};
+$("copyBtn").onclick=()=>{
+  const s=spentOf(st),who=st.name||t("member");
+  const where=st.idx>=MODS.length?t("discordMax"):`Lv ${MODS[st.idx].lv} ${MODS[st.idx].name} ${st.pts}/${MODS[st.idx].max}`;
+  const nv=VEH.find(v=>CUM[v.i+1]>s);
+  const txt=t("discord",{who,where,s:fmt(s),r:fmt(TOTAL-s)})+(nv?t("discordNext",{n:fmt(CUM[nv.i+1]-s),v:nv.name}):"");
+  const note=$("copyNote");
+  const fallback=()=>{note.textContent=txt;const r=document.createRange();r.selectNodeContents(note);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)};
+  try{navigator.clipboard.writeText(txt).then(()=>{note.textContent=t("copied")+" "+txt},fallback)}catch(e){fallback()}
+};
+const langSel=$("lang");
+langSel.innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
+langSel.value=LANG;
+langSel.addEventListener("change",()=>{LANG=langSel.value;try{localStorage.setItem(LANG_KEY,LANG)}catch(e){}applyLang()});
+
+$("heroArt").innerHTML=HERO;
+load();$("pname").value=st.name||"";applyLang();
+</script>
+
+</body>
+</html>

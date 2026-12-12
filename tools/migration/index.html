@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CØSMØS AURA Migration Calculator</title>
+<meta name="description" content="CØSMØS AURA migration score calculator for Last Z. Available in 11 languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* One-column field console over a starfield: CØSMØS AURA palette (black, baby blue, lavender, white numbers). Single dark look, same header as the other CØSMØS AURA pages. */
+:root{
+  color-scheme:dark;
+  --bg:#000000; --panel:#080b0e; --panel-2:#121920; --line:#222c36; --line2:rgba(224,242,255,.28);
+  --fg:#ffffff; --muted:#aab2c8; --faint:#6a7190;
+  --accent:#9bd4f0; --accent-ink:#02131b; --accent-dim:rgba(155,212,240,.12);
+  --lav:#d4e7f5; --purple:#bbcedc;
+  --t-reg:#8b90a6; --t-int:#d4e7f5; --t-adv:#9bd4f0; --t-eli:#ffffff; --warn:#ff9c8a;
+  --f-display:"Chakra Petch","Arial Narrow",system-ui,"PingFang SC","Microsoft YaHei","Apple SD Gothic Neo","Malgun Gothic","Geeza Pro","Noto Sans Arabic",sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Apple SD Gothic Neo","Malgun Gothic","Geeza Pro",sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+/* header, matching the other CØSMØS AURA pages */
+.top{display:flex;flex-direction:column;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;min-width:0}
+.brand:focus-visible{outline:2px solid var(--lav);outline-offset:4px;border-radius:4px}
+.vlogo{height:78px;width:auto;flex:none;display:block;filter:drop-shadow(0 0 10px rgba(224,242,255,.4))}
+.brand:hover .vlogo{filter:drop-shadow(0 0 14px rgba(224,242,255,.65))}
+.bt{min-width:0}
+.bt b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(24px,6.6vw,34px);letter-spacing:.14em;line-height:1.1;color:var(--fg)}
+.bt b span{color:var(--accent)}
+.bt small{display:block;font-family:var(--f-num);font-size:clamp(10.5px,2.9vw,13px);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.bt small span{white-space:nowrap}
+.tools{display:flex;justify-content:flex-end;gap:10px}
+.homebtn{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line2);border-radius:6px;background:var(--panel-2);color:var(--accent)}
+.homebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.homebtn:hover{border-color:var(--accent)}
+.homebtn:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.langpick{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:6px;padding:0 12px;background:var(--panel-2);min-height:44px}
+.langpick svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:1.6;flex:none}
+.langpick select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--fg);font:600 14px var(--f-num);padding:10px 2px;cursor:pointer;width:auto;max-width:11em}
+.langpick select option{background:var(--panel);color:var(--fg)}
+.langpick:focus-within{outline:2px solid var(--lav);outline-offset:2px}
+/* panels */
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.label{font-family:var(--f-display);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.sec-h h2{font-family:var(--f-display);font-size:16px;letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--accent)}
+.grid{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field>select,.field>input{width:100%;background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:12px;font-size:16px;font-family:var(--f-body)}
+input.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:.02em;direction:ltr;text-align:start}
+.field>select:focus,.field>input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button,.btn{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.06em;border-radius:6px;padding:11px 10px;cursor:pointer;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);text-align:start}
+.seg button small{display:block;font-family:var(--f-body);font-weight:400;font-size:12px;letter-spacing:0;color:var(--faint)}
+.seg button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-dim);color:var(--accent)}
+.seg.center button{text-align:center}
+.btn.ghost{text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+/* result */
+.result{position:relative;overflow:hidden;border-color:var(--tier,var(--line))}
+.result::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--tier,var(--line))}
+.score{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;direction:ltr;justify-content:flex-start}
+[dir=rtl] .score{justify-content:flex-end}
+.score b{font-family:var(--f-num);font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.score span{font-family:var(--f-num);color:var(--muted)}
+.tierline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.chip{font-family:var(--f-display);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:13px;padding:4px 10px;border-radius:4px;color:var(--bg);background:var(--tier,var(--t-reg))}
+.passes{font-family:var(--f-num);font-size:13px;color:var(--fg)}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.note.warn{color:var(--warn)}
+.barbox{direction:ltr}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--panel-2);margin:16px 0 4px;overflow:visible}
+.bar i{position:absolute;top:0;bottom:0;width:2px;background:var(--faint)}
+.bar .pin{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--tier,var(--accent));transform:translateX(-2px);transition:left .25s ease}
+.bar .seg-fill{position:absolute;top:0;bottom:0;border-radius:5px}
+.ticks{position:relative;height:16px;font-family:var(--f-num);font-size:11px;color:var(--faint)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.breakdown{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px;margin:14px 0 0;padding-top:12px;border-top:1px dashed var(--line)}
+.breakdown dt{color:var(--muted)}
+.breakdown dd{margin:0;font-family:var(--f-num);font-variant-numeric:tabular-nums;text-align:end;direction:ltr}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tiers div{background:var(--panel-2);border-radius:6px;padding:10px;border-top:3px solid var(--tier)}
+.tiers b{display:block;font-family:var(--f-display);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.tiers span{font-family:var(--f-num);font-size:12px;color:var(--muted)}
+footer{font-size:12px;color:var(--faint);display:grid;gap:4px}
+footer a{color:var(--accent)}
+[dir=rtl] *{letter-spacing:0!important}
+[dir=rtl] body{font-size:16px}
+@media (max-width:520px){.tiers{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.vlogo{height:64px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="https://cosmosaura.github.io/CosmosAura-LastZ/" data-it="home">
+      <img class="vlogo" src="data:image/webp;base64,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" alt="CØSMØS AURA">
+      <span class="bt"><b><span>CØSMØS AURA</span> · LAST Z</b><small><span data-i="sub">Migration Calculator</span> · <span data-i="server">Last Z</span></small></span>
+    </a>
+    <div class="tools">
+      <a class="homebtn" href="https://cosmosaura.github.io/CosmosAura-LastZ/" data-it="home" data-ia="home" title="CØSMØS AURA home" aria-label="CØSMØS AURA home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg></a>
+      <label class="langpick" data-it="lang" title="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><select id="lang" data-ia="lang" aria-label="Language"></select></label>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-h"><h2 data-i="acct">Account data</h2><button class="btn ghost" id="exampleBtn" type="button" style="flex:0 0 auto;padding:6px 10px;font-size:12px" data-i="example">Load example</button></div>
+    <div class="grid">
+      <div>
+        <p class="label" data-i="season">Season</p>
+        <div class="seg" id="season">
+          <button type="button" data-v="s12" aria-pressed="true">S1–S2<small data-i="beforeS3">Before S3</small></button>
+          <button type="button" data-v="s3" aria-pressed="false">S3<small data-i="beforeS4">Before S4</small></button>
+        </div>
+      </div>
+      <div>
+        <p class="label" data-i="t10">T10 unlocked</p>
+        <div class="seg center" id="t10">
+          <button type="button" data-v="no" aria-pressed="true" data-i="no">No</button>
+          <button type="button" data-v="yes" aria-pressed="false" data-i="yes">Yes</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="vehicle" data-i="vehicle">Vehicle type</label>
+        <select id="vehicle">
+          <option value="hercules">Hercules</option>
+          <option value="destroyer">Destroyer</option>
+          <option value="ex">EX Destroyer</option>
+        </select>
+      </div>
+      <div class="two">
+        <div class="field"><label class="label" for="structure" data-i="structure">Structure power</label><input class="num" type="text" inputmode="numeric" id="structure" placeholder="76,000,000" autocomplete="off"></div>
+        <div class="field"><label class="label" for="tech" data-i="tech">Tech power</label><input class="num" type="text" inputmode="numeric" id="tech" placeholder="20,000,000" autocomplete="off"></div>
+        <div class="field"><label class="label" for="hero" data-i="hero">Hero power</label><input class="num" type="text" inputmode="numeric" id="hero" placeholder="60,000,000" autocomplete="off"></div>
+        <div class="field"><label class="label" for="mod" data-i="mod">Mod vehicle power</label><input class="num" type="text" inputmode="numeric" id="mod" placeholder="9,000,000" autocomplete="off"></div>
+      </div>
+      <p class="note" style="margin:0" data-i="hint">Copy these from Profile → Details. Troop power doesn't count.</p>
+    </div>
+  </section>
+
+  <section class="result" id="result">
+    <p class="label" data-i="est">Estimated migration score</p>
+    <div class="score"><b id="scoreVal">—</b><span>M</span></div>
+    <div class="tierline">
+      <span class="chip" id="tierChip">—</span>
+      <span class="passes" id="passes"></span>
+    </div>
+    <p class="note" id="tierNote"></p>
+    <div class="barbox"><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
+    <dl class="breakdown" id="breakdown"></dl>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost" id="resetBtn" type="button" data-i="reset">Reset</button>
+    </div>
+  </section>
+
+  <section>
+    <p class="label"><span data-i="ranges">Tier ranges</span> · <span id="tierSeasonLbl">S1–S2</span></p>
+    <div class="tiers" id="tierRef"></div>
+  </section>
+
+  <footer>
+    <span><span data-i="src">Formula source:</span> <a href="https://lastz.gg/calculators/migration-calculator" data-i="srcLink">lastz.gg Migration Calculator</a></span>
+    <span data-i="disc">This is an estimate.</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  /* starfield */
+  const c=document.getElementById("stars");if(!c||!c.getContext)return;
+  const x=c.getContext("2d");let pts=[];
+  function draw(){
+    const dpr=window.devicePixelRatio||1,w=innerWidth,h=innerHeight;
+    c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+    if(!pts.length){for(let i=0;i<260;i++)pts.push([Math.random(),Math.random(),Math.random()])}
+    pts.forEach(p=>{const r=p[2]<.9?.5+p[2]*.5:1.1+p[2]*.6;x.globalAlpha=.35+p[2]*.6;x.fillStyle="#fff";x.beginPath();x.arc(p[0]*w,p[1]*h,r,0,6.283);x.fill()});
+  }
+  draw();addEventListener("resize",draw);
+})();
+
+/* ---------- language ---------- */
+const LANGS=[["en","English"],["it","Italiano"],["fr","Français"],["de","Deutsch"],["es","Español"],["pl","Polski"],["tr","Türkçe"],["zh","中文"],["ko","한국어"],["id","Bahasa Indonesia"],["ar","العربية"]];
+const I18N={"en":{"sub":"Migration Calculator","server":"Last Z","acct":"Account data","example":"Load example","season":"Season","beforeS3":"Before S3","beforeS4":"Before S4","t10":"T10 unlocked","no":"No","yes":"Yes","vehicle":"Vehicle type","structure":"Structure power","tech":"Tech power","hero":"Hero power","mod":"Mod vehicle power","hint":"Copy these from Profile → Details. Troop power doesn't count.","est":"Estimated migration score","reset":"Reset","ranges":"Tier ranges","src":"Formula source:","srcLink":"lastz.gg Migration Calculator","disc":"This is an estimate. Check the in-game migration panel before spending passes, especially near a tier line.","reg":"Regular","int":"Intermediate","adv":"Advanced","eli":"Elite","passes":"{n} passes","free":"Free migration","inviteApp":"Invite / application","inviteApprove":"Invite / approval only","enter":"Enter your four power values to see your tier.","border":"Borderline: within 1M of a tier line. It could go either way, so check in-game.","below":"{d}M below {tier} ({n}M).","above":"Above the Elite line ({n}M).","b_base":"Base offset","b_st":"Structure + Tech × 0.06","b_hero":"Hero × 1.2","b_mod":"Mod vehicle × 1.1","b_bonus":"{v} bonus","b_s3":"S3 T10 adjust (0.77 × Hero − 45)","total":"Total","home":"CØSMØS AURA home","lang":"Language"},"it":{"sub":"Calcolatore migrazione","server":"Last Z","acct":"Dati account","example":"Carica esempio","season":"Stagione","beforeS3":"Prima della S3","beforeS4":"Prima della S4","t10":"T10 sbloccato","no":"No","yes":"Sì","vehicle":"Tipo di veicolo","structure":"Potere strutture","tech":"Potere tecnologia","hero":"Potere eroi","mod":"Potere veicolo modificato","hint":"Copiali da Profilo → Dettagli. Il potere delle truppe non conta.","est":"Punteggio di migrazione stimato","reset":"Azzera","ranges":"Fasce","src":"Fonte della formula:","srcLink":"Calcolatore migrazione di lastz.gg","disc":"È una stima. Controlla il pannello di migrazione nel gioco prima di spendere pass, soprattutto vicino al limite di una fascia.","reg":"Regolare","int":"Intermedio","adv":"Avanzato","eli":"Élite","passes":"{n} pass","free":"Migrazione libera","inviteApp":"Invito / candidatura","inviteApprove":"Solo invito / approvazione","enter":"Inserisci i quattro valori di potere per vedere la tua fascia.","border":"Al limite: entro 1M da una soglia. Può andare in entrambi i modi, controlla nel gioco.","below":"{d}M sotto {tier} ({n}M).","above":"Sopra la soglia Élite ({n}M).","b_base":"Base","b_st":"Strutture + Tecnologia × 0.06","b_hero":"Eroi × 1.2","b_mod":"Veicolo modificato × 1.1","b_bonus":"Bonus {v}","b_s3":"Correzione S3 T10 (0.77 × Eroi − 45)","total":"Totale","home":"Home CØSMØS AURA","lang":"Lingua"},"fr":{"sub":"Calculateur de migration","server":"Last Z","acct":"Données du compte","example":"Charger un exemple","season":"Saison","beforeS3":"Avant la S3","beforeS4":"Avant la S4","t10":"T10 débloqué","no":"Non","yes":"Oui","vehicle":"Type de véhicule","structure":"Puissance des bâtiments","tech":"Puissance technologique","hero":"Puissance des héros","mod":"Puissance du véhicule modifié","hint":"Copie-les depuis Profil → Détails. La puissance des troupes ne compte pas.","est":"Score de migration estimé","reset":"Réinitialiser","ranges":"Paliers","src":"Source de la formule :","srcLink":"Calculateur de migration de lastz.gg","disc":"C'est une estimation. Vérifie le panneau de migration en jeu avant de dépenser des passes, surtout près d'un seuil.","reg":"Régulier","int":"Intermédiaire","adv":"Avancé","eli":"Élite","passes":"{n} passes","free":"Migration libre","inviteApp":"Invitation / candidature","inviteApprove":"Invitation / approbation uniquement","enter":"Saisis tes quatre valeurs de puissance pour voir ton palier.","border":"Limite : à moins de 1M d'un seuil. Ça peut basculer, vérifie en jeu.","below":"{d}M sous {tier} ({n}M).","above":"Au-dessus du seuil Élite ({n}M).","b_base":"Base","b_st":"Bâtiments + Technologie × 0.06","b_hero":"Héros × 1.2","b_mod":"Véhicule modifié × 1.1","b_bonus":"Bonus {v}","b_s3":"Ajustement S3 T10 (0.77 × Héros − 45)","total":"Total","home":"Accueil CØSMØS AURA","lang":"Langue"},"de":{"sub":"Migrationsrechner","server":"Last Z","acct":"Kontodaten","example":"Beispiel laden","season":"Saison","beforeS3":"Vor S3","beforeS4":"Vor S4","t10":"T10 freigeschaltet","no":"Nein","yes":"Ja","vehicle":"Fahrzeugtyp","structure":"Gebäudemacht","tech":"Technologiemacht","hero":"Heldenmacht","mod":"Mod-Fahrzeugmacht","hint":"Übernimm sie aus Profil → Details. Truppenmacht zählt nicht.","est":"Geschätzter Migrationswert","reset":"Zurücksetzen","ranges":"Stufenbereiche","src":"Quelle der Formel:","srcLink":"Migrationsrechner von lastz.gg","disc":"Das ist eine Schätzung. Prüfe vor dem Einsatz von Pässen das Migrationsfenster im Spiel, besonders nahe einer Stufengrenze.","reg":"Regulär","int":"Mittel","adv":"Fortgeschritten","eli":"Elite","passes":"{n} Pässe","free":"Freie Migration","inviteApp":"Einladung / Bewerbung","inviteApprove":"Nur Einladung / Genehmigung","enter":"Gib deine vier Machtwerte ein, um deine Stufe zu sehen.","border":"Grenzfall: weniger als 1M von einer Stufengrenze entfernt. Prüfe es im Spiel.","below":"{d}M unter {tier} ({n}M).","above":"Über der Elite-Grenze ({n}M).","b_base":"Basis","b_st":"Gebäude + Technologie × 0.06","b_hero":"Helden × 1.2","b_mod":"Mod-Fahrzeug × 1.1","b_bonus":"{v}-Bonus","b_s3":"S3-T10-Anpassung (0.77 × Helden − 45)","total":"Gesamt","home":"CØSMØS AURA Startseite","lang":"Sprache"},"es":{"sub":"Calculadora de migración","server":"Last Z","acct":"Datos de la cuenta","example":"Cargar ejemplo","season":"Temporada","beforeS3":"Antes de S3","beforeS4":"Antes de S4","t10":"T10 desbloqueado","no":"No","yes":"Sí","vehicle":"Tipo de vehículo","structure":"Poder de edificios","tech":"Poder tecnológico","hero":"Poder de héroes","mod":"Poder del vehículo modificado","hint":"Cópialos de Perfil → Detalles. El poder de tropas no cuenta.","est":"Puntuación de migración estimada","reset":"Restablecer","ranges":"Rangos de nivel","src":"Fuente de la fórmula:","srcLink":"Calculadora de migración de lastz.gg","disc":"Es una estimación. Revisa el panel de migración del juego antes de gastar pases, sobre todo cerca de un límite de nivel.","reg":"Regular","int":"Intermedio","adv":"Avanzado","eli":"Élite","passes":"{n} pases","free":"Migración libre","inviteApp":"Invitación / solicitud","inviteApprove":"Solo invitación / aprobación","enter":"Introduce tus cuatro valores de poder para ver tu nivel.","border":"En el límite: a menos de 1M de un umbral. Compruébalo en el juego.","below":"{d}M por debajo de {tier} ({n}M).","above":"Por encima del umbral Élite ({n}M).","b_base":"Base","b_st":"Edificios + Tecnología × 0.06","b_hero":"Héroes × 1.2","b_mod":"Vehículo modificado × 1.1","b_bonus":"Bono {v}","b_s3":"Ajuste S3 T10 (0.77 × Héroes − 45)","total":"Total","home":"Inicio de CØSMØS AURA","lang":"Idioma"},"pl":{"sub":"Kalkulator migracji","server":"Last Z","acct":"Dane konta","example":"Wczytaj przykład","season":"Sezon","beforeS3":"Przed S3","beforeS4":"Przed S4","t10":"T10 odblokowane","no":"Nie","yes":"Tak","vehicle":"Typ pojazdu","structure":"Moc budynków","tech":"Moc technologii","hero":"Moc bohaterów","mod":"Moc zmodyfikowanego pojazdu","hint":"Przepisz je z Profil → Szczegóły. Moc wojsk się nie liczy.","est":"Szacowany wynik migracji","reset":"Wyczyść","ranges":"Progi poziomów","src":"Źródło wzoru:","srcLink":"Kalkulator migracji lastz.gg","disc":"To szacunek. Przed wydaniem przepustek sprawdź panel migracji w grze, zwłaszcza blisko progu.","reg":"Zwykły","int":"Średni","adv":"Zaawansowany","eli":"Elitarny","passes":"Przepustki: {n}","free":"Wolna migracja","inviteApp":"Zaproszenie / zgłoszenie","inviteApprove":"Tylko zaproszenie / zatwierdzenie","enter":"Wpisz cztery wartości mocy, aby zobaczyć swój poziom.","border":"Na granicy: mniej niż 1M od progu. Sprawdź w grze.","below":"{d}M poniżej poziomu {tier} ({n}M).","above":"Powyżej progu Elitarny ({n}M).","b_base":"Podstawa","b_st":"Budynki + Technologia × 0.06","b_hero":"Bohaterowie × 1.2","b_mod":"Zmodyfikowany pojazd × 1.1","b_bonus":"Premia {v}","b_s3":"Korekta S3 T10 (0.77 × Bohaterowie − 45)","total":"Suma","home":"Strona główna CØSMØS AURA","lang":"Język"},"tr":{"sub":"Göç Hesaplayıcı","server":"Last Z","acct":"Hesap verileri","example":"Örnek yükle","season":"Sezon","beforeS3":"S3 öncesi","beforeS4":"S4 öncesi","t10":"T10 açık","no":"Hayır","yes":"Evet","vehicle":"Araç türü","structure":"Yapı gücü","tech":"Teknoloji gücü","hero":"Kahraman gücü","mod":"Modlu araç gücü","hint":"Bunları Profil → Ayrıntılar'dan kopyala. Birlik gücü sayılmaz.","est":"Tahmini göç puanı","reset":"Sıfırla","ranges":"Kademe aralıkları","src":"Formül kaynağı:","srcLink":"lastz.gg Göç Hesaplayıcı","disc":"Bu bir tahmindir. Bilet harcamadan önce, özellikle bir kademe sınırına yakınsan, oyundaki göç panelini kontrol et.","reg":"Normal","int":"Orta","adv":"İleri","eli":"Elit","passes":"{n} bilet","free":"Serbest göç","inviteApp":"Davet / başvuru","inviteApprove":"Yalnızca davet / onay","enter":"Kademeni görmek için dört güç değerini gir.","border":"Sınırda: bir kademe sınırına 1M'den az uzakta. Oyunda kontrol et.","below":"{tier} kademesinin {d}M altında ({n}M).","above":"Elit sınırının üstünde ({n}M).","b_base":"Taban","b_st":"Yapı + Teknoloji × 0.06","b_hero":"Kahraman × 1.2","b_mod":"Modlu araç × 1.1","b_bonus":"{v} bonusu","b_s3":"S3 T10 düzeltmesi (0.77 × Kahraman − 45)","total":"Toplam","home":"CØSMØS AURA ana sayfa","lang":"Dil"},"zh":{"sub":"迁移计算器","server":"Last Z","acct":"账号数据","example":"载入示例","season":"赛季","beforeS3":"S3 之前","beforeS4":"S4 之前","t10":"已解锁 T10","no":"否","yes":"是","vehicle":"载具类型","structure":"建筑战力","tech":"科技战力","hero":"英雄战力","mod":"改装载具战力","hint":"从 个人资料 → 详情 中复制。部队战力不计入。","est":"预估迁移分数","reset":"重置","ranges":"档位区间","src":"公式来源：","srcLink":"lastz.gg 迁移计算器","disc":"这是估算值。花费迁移券前请在游戏内迁移面板确认，尤其是接近档位线时。","reg":"普通","int":"中级","adv":"高级","eli":"精英","passes":"{n} 张迁移券","free":"自由迁移","inviteApp":"邀请 / 申请","inviteApprove":"仅限邀请 / 审批","enter":"输入四项战力数值即可查看档位。","border":"临界：距档位线不到 1M，请在游戏内确认。","below":"距 {tier} 还差 {d}M（{n}M）。","above":"已超过精英线（{n}M）。","b_base":"基础值","b_st":"建筑 + 科技 × 0.06","b_hero":"英雄 × 1.2","b_mod":"改装载具 × 1.1","b_bonus":"{v} 加成","b_s3":"S3 T10 调整（0.77 × 英雄 − 45）","total":"合计","home":"CØSMØS AURA 首页","lang":"语言"},"ko":{"sub":"이주 계산기","server":"Last Z","acct":"계정 정보","example":"예시 불러오기","season":"시즌","beforeS3":"S3 이전","beforeS4":"S4 이전","t10":"T10 해금","no":"아니요","yes":"예","vehicle":"차량 종류","structure":"건물 전투력","tech":"기술 전투력","hero":"영웅 전투력","mod":"개조 차량 전투력","hint":"프로필 → 상세 정보에서 복사하세요. 병력 전투력은 포함되지 않습니다.","est":"예상 이주 점수","reset":"초기화","ranges":"등급 구간","src":"공식 출처:","srcLink":"lastz.gg 이주 계산기","disc":"추정치입니다. 이주권을 쓰기 전에, 특히 등급 경계 근처라면 게임 내 이주 화면에서 확인하세요.","reg":"일반","int":"중급","adv":"고급","eli":"엘리트","passes":"이주권 {n}장","free":"자유 이주","inviteApp":"초대 / 신청","inviteApprove":"초대 / 승인만","enter":"전투력 네 가지를 입력하면 등급이 표시됩니다.","border":"경계: 등급 기준선과 1M 이내입니다. 게임에서 확인하세요.","below":"{tier}까지 {d}M 부족 ({n}M).","above":"엘리트 기준선 초과 ({n}M).","b_base":"기본값","b_st":"건물 + 기술 × 0.06","b_hero":"영웅 × 1.2","b_mod":"개조 차량 × 1.1","b_bonus":"{v} 보너스","b_s3":"S3 T10 보정 (0.77 × 영웅 − 45)","total":"합계","home":"CØSMØS AURA 홈","lang":"언어"},"id":{"sub":"Kalkulator Migrasi","server":"Last Z","acct":"Data akun","example":"Muat contoh","season":"Musim","beforeS3":"Sebelum S3","beforeS4":"Sebelum S4","t10":"T10 terbuka","no":"Tidak","yes":"Ya","vehicle":"Jenis kendaraan","structure":"Kekuatan bangunan","tech":"Kekuatan teknologi","hero":"Kekuatan pahlawan","mod":"Kekuatan kendaraan modifikasi","hint":"Salin dari Profil → Detail. Kekuatan pasukan tidak dihitung.","est":"Perkiraan skor migrasi","reset":"Atur ulang","ranges":"Rentang tingkat","src":"Sumber rumus:","srcLink":"Kalkulator Migrasi lastz.gg","disc":"Ini perkiraan. Periksa panel migrasi di dalam game sebelum memakai tiket, terutama jika dekat batas tingkat.","reg":"Reguler","int":"Menengah","adv":"Lanjutan","eli":"Elite","passes":"{n} tiket","free":"Migrasi bebas","inviteApp":"Undangan / pengajuan","inviteApprove":"Hanya undangan / persetujuan","enter":"Masukkan empat nilai kekuatanmu untuk melihat tingkatmu.","border":"Di batas: kurang dari 1M dari garis tingkat. Periksa di dalam game.","below":"{d}M di bawah {tier} ({n}M).","above":"Di atas garis Elite ({n}M).","b_base":"Dasar","b_st":"Bangunan + Teknologi × 0.06","b_hero":"Pahlawan × 1.2","b_mod":"Kendaraan modifikasi × 1.1","b_bonus":"Bonus {v}","b_s3":"Penyesuaian S3 T10 (0.77 × Pahlawan − 45)","total":"Total","home":"Beranda CØSMØS AURA","lang":"Bahasa"},"ar":{"sub":"حاسبة الهجرة","server":"Last Z","acct":"بيانات الحساب","example":"تحميل مثال","season":"الموسم","beforeS3":"قبل S3","beforeS4":"قبل S4","t10":"تم فتح T10","no":"لا","yes":"نعم","vehicle":"نوع المركبة","structure":"قوة المباني","tech":"قوة التقنية","hero":"قوة الأبطال","mod":"قوة المركبة المعدّلة","hint":"انسخها من الملف الشخصي ← التفاصيل. قوة القوات لا تُحتسب.","est":"نقاط الهجرة التقديرية","reset":"إعادة ضبط","ranges":"نطاقات الفئات","src":"مصدر المعادلة:","srcLink":"حاسبة الهجرة في lastz.gg","disc":"هذه قيمة تقديرية. تحقّق من لوحة الهجرة داخل اللعبة قبل استخدام التذاكر، خاصة إذا كنت قريبًا من حدّ فئة.","reg":"عادي","int":"متوسط","adv":"متقدم","eli":"نخبة","passes":"{n} تذكرة","free":"هجرة حرة","inviteApp":"دعوة / طلب","inviteApprove":"دعوة / موافقة فقط","enter":"أدخل قيم القوة الأربع لمعرفة فئتك.","border":"على الحد: أقل من 1M من حدّ الفئة. تحقّق داخل اللعبة.","below":"أقل من {tier} بمقدار {d}M ({n}M).","above":"فوق حدّ النخبة ({n}M).","b_base":"القيمة الأساسية","b_st":"المباني + التقنية × 0.06","b_hero":"الأبطال × 1.2","b_mod":"المركبة المعدّلة × 1.1","b_bonus":"مكافأة {v}","b_s3":"تعديل S3 T10 (0.77 × الأبطال − 45)","total":"المجموع","home":"الصفحة الرئيسية لـ CØSMØS AURA","lang":"اللغة"}};
+let LANG="en";
+const T=(k,v)=>{let s=(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;if(v)for(const n in v)s=s.split("{"+n+"}").join(v[n]);return s};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- calculator ---------- */
+const TIERS={
+  s12:{cuts:[20,40,100],label:"S1–S2",hiEdge:false},
+  s3:{cuts:[40,80,160],label:"S3",hiEdge:true}
+};
+const TIER_INFO=[
+  {key:"reg",passes:10,color:"var(--t-reg)",freedom:"free"},
+  {key:"int",passes:15,color:"var(--t-int)",freedom:"inviteApp"},
+  {key:"adv",passes:20,color:"var(--t-adv)",freedom:"inviteApp"},
+  {key:"eli",passes:50,color:"var(--t-eli)",freedom:"inviteApprove"}
+];
+const VEH={hercules:{label:"Hercules",bonus:0},destroyer:{label:"Destroyer",bonus:0},ex:{label:"EX Destroyer",bonus:43}};
+const EXAMPLE={structure:76e6,tech:20e6,hero:60e6,mod:9e6,season:"s12",t10:"no",vehicle:"hercules"};
+
+function calc(d){
+  const m=v=>(Number(v)||0)/1e6;
+  const S=m(d.structure),Te=m(d.tech),H=m(d.hero),M=m(d.mod);
+  const parts=[["b_base",-45],["b_st",(S+Te)*0.06],["b_hero",H*1.2],["b_mod",M*1.1]];
+  const vb=(VEH[d.vehicle]||VEH.hercules).bonus;
+  if(vb) parts.push(["b_bonus",vb,{v:VEH[d.vehicle].label}]);
+  if(d.season==="s3"&&d.t10==="yes") parts.push(["b_s3",0.77*H-45]);
+  const score=Math.max(0,parts.reduce((a,p)=>a+p[1],0));
+  const cfg=TIERS[d.season]||TIERS.s12;
+  const [a,b,c]=cfg.cuts;
+  let idx;
+  if(cfg.hiEdge) idx=score<a?0:score<b?1:score<c?2:3;
+  else idx=score<a?0:score<b?1:score<=c?2:3;
+  const border=cfg.cuts.some(x=>Math.abs(score-x)<1);
+  return {score,parts,idx,border,cfg};
+}
+
+const $=id=>document.getElementById(id);
+const fields=["structure","tech","hero","mod"];
+const state={season:"s12",t10:"no"};
+function parseNum(s){const n=Number(String(s).replace(/[^\d.]/g,""));return isFinite(n)?n:0}
+function fmt(n){return n?Math.round(n).toLocaleString("en-US"):""}
+function fmtM(n){return (Math.round(n*10)/10).toFixed(1)}
+function esc(s){return String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]))}
+
+function readForm(){
+  const d={season:state.season,t10:state.t10,vehicle:$("vehicle").value};
+  fields.forEach(f=>d[f]=parseNum($(f).value));
+  return d;
+}
+function fillForm(d){
+  fields.forEach(f=>$(f).value=fmt(d[f]));
+  setSeg("season",d.season||"s12");setSeg("t10",d.t10||"no");
+  $("vehicle").value=d.vehicle||"hercules";
+  update();
+}
+function setSeg(id,v){
+  state[id]=v;
+  $(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)));
+}
+
+function update(){
+  const d=readForm();
+  const has=fields.some(f=>d[f]>0);
+  const r=calc(d); const t=TIER_INFO[r.idx];
+  const res=$("result");
+  $("tierSeasonLbl").textContent=r.cfg.label;
+  renderTierRef(r.cfg);
+  if(!has){
+    res.style.removeProperty("--tier");$("scoreVal").textContent="—";$("tierChip").textContent="—";
+    $("passes").textContent="";$("tierNote").textContent=T("enter");
+    $("tierNote").className="note";$("breakdown").innerHTML="";$("bar").innerHTML="";$("ticks").innerHTML="";
+    return;
+  }
+  res.style.setProperty("--tier",t.color);
+  $("scoreVal").textContent=fmtM(r.score);
+  $("tierChip").textContent=T(t.key);
+  $("passes").textContent=T("passes",{n:t.passes})+" · "+T(t.freedom);
+  const next=r.cfg.cuts[r.idx];
+  if(r.border){$("tierNote").textContent=T("border");$("tierNote").className="note warn"}
+  else if(r.idx<3){$("tierNote").textContent=T("below",{d:fmtM(next-r.score),tier:T(TIER_INFO[r.idx+1].key),n:next});$("tierNote").className="note"}
+  else {$("tierNote").textContent=T("above",{n:r.cfg.cuts[2]});$("tierNote").className="note"}
+  const max=r.cfg.cuts[2]*1.4; const pos=v=>Math.max(0,Math.min(100,v/max*100));
+  let bh="";
+  const edges=[0,...r.cfg.cuts,max];
+  edges.slice(0,-1).forEach((e,i)=>{bh+=`<span class="seg-fill" style="left:${pos(e)}%;width:${pos(edges[i+1])-pos(e)}%;background:${TIER_INFO[i].color};opacity:.22"></span>`});
+  r.cfg.cuts.forEach(c=>bh+=`<i style="left:${pos(c)}%"></i>`);
+  bh+=`<span class="pin" style="left:${pos(r.score)}%"></span>`;
+  $("bar").innerHTML=bh;
+  $("ticks").innerHTML=["0",...r.cfg.cuts].map((c,i)=>`<span style="left:${i?pos(+c):1.5}%">${c}M</span>`).join("");
+  $("breakdown").innerHTML=r.parts.map(p=>`<dt>${esc(T(p[0],p[2]))}</dt><dd>${p[1]>=0?"+":"−"}${fmtM(Math.abs(p[1]))}M</dd>`).join("")+`<dt><b>${esc(T("total"))}</b></dt><dd><b>${fmtM(r.score)}M</b></dd>`;
+}
+function renderTierRef(cfg){
+  const [a,b,c]=cfg.cuts;
+  const ranges=[`< ${a}M`,`${a}–${b}M`,`${b}–${c}M`,`> ${c}M`];
+  $("tierRef").innerHTML=TIER_INFO.map((t,i)=>`<div style="--tier:${t.color}"><b>${esc(T(t.key))}</b><span dir="ltr">${ranges[i]}</span><br><span>${esc(T("passes",{n:t.passes}))}</span></div>`).join("");
+}
+
+fields.forEach(f=>{
+  const el=$(f);
+  el.addEventListener("input",()=>{
+    const pos=el.value.length-el.selectionStart;
+    const n=parseNum(el.value); el.value=n?fmt(n):"";
+    const p=Math.max(0,el.value.length-pos); try{el.setSelectionRange(p,p)}catch(e){}
+    update();
+  });
+});
+["season","t10"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setSeg(id,b.dataset.v);update()}));
+$("vehicle").addEventListener("change",update);
+$("exampleBtn").onclick=()=>fillForm({...EXAMPLE});
+$("resetBtn").onclick=()=>fillForm({season:state.season,t10:"no",vehicle:"hercules"});
+
+/* ---------- apply language ---------- */
+const sel=$("lang");
+sel.innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("");
+function setLang(l){
+  LANG=l;
+  document.documentElement.lang=l==="zh"?"zh-CN":l;
+  document.documentElement.dir=l==="ar"?"rtl":"ltr";
+  sel.value=l;
+  document.querySelectorAll("[data-i]").forEach(el=>{
+    const small=el.querySelector("small");
+    if(small&&el.tagName==="BUTTON")return;
+    el.textContent=T(el.dataset.i);
+  });
+  document.querySelectorAll("[data-it]").forEach(el=>el.title=T(el.dataset.it));
+  document.querySelectorAll("[data-ia]").forEach(el=>el.setAttribute("aria-label",T(el.dataset.ia)));
+  document.title=(l==="en"?"CØSMØS AURA Migration Calculator":"CØSMØS AURA · "+T("sub"));
+  update();
+}
+function pick(){
+  const s=store.get("cosmos-lang","");if(LANGS.some(l=>l[0]===s))return s;
+  for(const n of (navigator.languages||[navigator.language||"en"])){const c=String(n).toLowerCase().slice(0,2);if(c==="in")return "id";if(LANGS.some(l=>l[0]===c))return c}
+  return "en";
+}
+sel.onchange=()=>{store.set("cosmos-lang",sel.value);setLang(sel.value)};
+
+fillForm({...EXAMPLE});
+setLang(pick());
+</script>
+</body>
+</html>

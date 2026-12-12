@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CØSMØS AURA HQ Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: tactical HUD column over a fixed starfield — header (logo, home, language), HQ artwork, level path, bracketed resource matrix, building intel, per-level table */
+:root{
+  color-scheme: dark;
+  --bg:#000000;
+  --panel:#101820;
+  --tile:#172029;
+  --line:rgba(155,212,240,.22);
+  --edge:rgba(212,231,245,.32);
+  --fg:#ffffff;
+  --muted:#9aa6bd;
+  --blue:#9bd4f0;
+  --lav:#d4e7f5;
+  --wood:#e2b25c; --food:#5ccf8f; --zent:#9bd4f0; --steel:#b8c6d8; --time:#d4e7f5; --power:#ffffff;
+  --display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Menlo,monospace;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI","Noto Sans",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(155,212,240,.035) 0 1px,transparent 1px 3px)}
+.wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding-block:22px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;flex-direction:column;gap:22px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:14px;flex:1 1 260px;min-width:0}
+.logo{height:72px;width:auto;display:block;flex:none;filter:drop-shadow(0 0 10px rgba(212,231,245,.35))}
+.btxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bt{font-family:var(--display);font-weight:700;font-size:clamp(20px,5vw,28px);letter-spacing:.14em;line-height:1.1;color:#eef0ff}
+.bt b{color:var(--blue);font-weight:700}
+.bsub{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);line-height:1.45}
+.hright{display:flex;align-items:center;gap:10px;flex:none;margin-inline-start:auto}
+.home,.lang{height:48px;border:1px solid var(--edge);border-radius:8px;background:var(--tile);color:var(--blue)}
+.home{width:48px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.home svg{width:24px;height:24px}
+.home:hover,.lang:hover{border-color:var(--lav)}
+.home:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.lang{display:inline-flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer}
+.lang svg{width:22px;height:22px;flex:none}
+.lang select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--fg);font-family:var(--mono);font-size:16px;letter-spacing:.02em;padding:8px 0;cursor:pointer;max-width:10em}
+.lang select option{background:#101820;color:#fff}
+.lang:focus-within{outline:2px solid var(--lav);outline-offset:2px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:center}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lav)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,6.5vw,46px);line-height:1.08;margin:6px 0 8px;letter-spacing:.02em;text-transform:uppercase;text-wrap:balance;overflow-wrap:break-word;hyphens:auto}
+h1 span{color:var(--blue)}
+.lead{color:var(--muted);margin:0;max-width:52ch}
+.art{width:100%;max-width:100%;height:auto;display:block}
+
+/* bracket frame */
+.frame{position:relative;border:1px solid var(--line);background:rgba(16,24,32,.82);padding:20px}
+.frame::before,.frame::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--blue);pointer-events:none}
+.frame::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.frame::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.h{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin:0}
+.sub{font-family:var(--mono);font-size:13px;color:var(--muted);margin:4px 0 0;letter-spacing:.04em}
+
+/* picker */
+.picker{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-top:14px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.picker select{appearance:none;-webkit-appearance:none;width:100%;background:var(--tile);color:var(--fg);border:1px solid var(--line);border-radius:0;
+  padding:12px 38px 12px 14px;font-family:var(--mono);font-size:20px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--blue) 50%),linear-gradient(135deg,var(--blue) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+[dir="rtl"] .picker select{padding:12px 14px 12px 38px;background-position:14px 50%,20px 50%}
+.picker select:focus-visible,button:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.arrow{font-family:var(--mono);font-size:22px;color:var(--lav);padding-bottom:12px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{background:transparent;border:1px solid var(--line);color:var(--blue);padding:7px 12px;font-family:var(--display);font-weight:600;letter-spacing:.12em;font-size:12px;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--blue);background:rgba(155,212,240,.08)}
+.quick .btn{direction:ltr}
+.msg{color:var(--lav);font-size:13px;margin-top:10px}
+
+.badge{align-self:center;font-family:var(--mono);font-size:clamp(16px,4vw,20px);letter-spacing:.22em;color:var(--blue);border:1px solid var(--line);background:rgba(155,212,240,.06);padding:10px 22px;text-align:center}
+
+/* matrix */
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.tile{--c:var(--blue);background:var(--tile);border:1px solid rgba(255,255,255,.06);border-top:2px solid var(--c);border-inline-start:2px solid var(--c);
+  padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.tile .k{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.tile svg{width:22px;height:22px;flex:none}
+.tile .v{font-family:var(--mono);font-size:clamp(24px,5vw,32px);letter-spacing:.06em;color:var(--c);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;direction:ltr;text-shadow:0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
+.tile .x{font-family:var(--mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+/* buildings */
+.intel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.bld{background:var(--tile);border:1px solid rgba(255,255,255,.06);border-inline-start:2px solid var(--lav);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bld b{font-family:var(--display);font-weight:600;letter-spacing:.06em}
+.bld span{font-family:var(--mono);font-size:13px;color:var(--lav);overflow-wrap:anywhere}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);margin-top:14px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap}
+th{background:#0d141b;font-family:var(--display);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
+td{font-family:var(--mono);font-size:14px;border-bottom:1px solid rgba(155,212,240,.07);direction:ltr}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+th:first-child,td:first-child{text-align:left}
+[dir="rtl"] th{text-align:left}
+[dir="rtl"] th:first-child,[dir="rtl"] td:first-child{text-align:right}
+[dir="rtl"] th:last-child{text-align:right}
+td.lvl{font-family:var(--display);font-weight:700;color:var(--blue)}
+[dir="rtl"] td.lvl,[dir="rtl"] td.req,[dir="rtl"] tfoot td:first-child{direction:rtl}
+td.w{color:var(--wood)} td.f{color:var(--food)} td.zz{color:var(--zent)} td.s{color:var(--steel)}
+td.req{text-align:left;font-family:var(--body);color:var(--lav);font-size:13px;white-space:normal;min-width:190px}
+[dir="rtl"] td.req{text-align:right}
+td.dim{color:#536270}
+tr.inrange td{background:rgba(155,212,240,.09)!important}
+tfoot td{color:var(--fg);border-top:1px solid var(--line);background:rgba(212,231,245,.09)}
+.toggle{width:100%;justify-content:center;padding:11px;margin-top:14px}
+.note{color:var(--muted);font-size:13px;margin:0;max-width:72ch}
+footer{text-align:center;color:var(--muted);font-size:12px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase}
+footer b{color:var(--blue);font-weight:400}
+
+/* scripts that join letters or have no capitals: no letter-spacing */
+:lang(ar) *,:lang(zh-CN) *,:lang(ko) *{letter-spacing:0!important}
+
+@media (max-width:680px){
+  .hero{grid-template-columns:1fr}
+  .art{max-width:340px;margin:0 auto}
+  .matrix{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .intel{grid-template-columns:1fr}
+}
+@media (max-width:460px){
+  .logo{height:60px}
+  .picker{grid-template-columns:1fr 1fr}.arrow{display:none}
+}
+@media (prefers-reduced-motion:reduce){#stars{display:none}}
+</style>
+</head>
+<body>
+
+<!-- icon sprites -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-wood" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 9h11v6H5z"/><ellipse cx="16" cy="12" rx="2.2" ry="3" fill="currentColor" fill-opacity=".25"/><path d="M4 16h11v5H4z"/><ellipse cx="15" cy="18.5" rx="2" ry="2.5" fill="currentColor" fill-opacity=".25"/><path d="M8 5l3 4"/></g></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 22V6"/><path d="M12 9c-3-1-4-3-4-5 3 0 4 2 4 5zM12 9c3-1 4-3 4-5-3 0-4 2-4 5zM12 14c-3-1-4-3-4-5 3 0 4 2 4 5zM12 14c3-1 4-3 4-5-3 0-4 2-4 5zM12 19c-3-1-4-3-4-5 3 0 4 2 4 5zM12 19c3-1 4-3 4-5-3 0-4 2-4 5z" fill="currentColor" fill-opacity=".2"/></g></symbol>
+    <symbol id="i-zent" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".15"/><circle cx="12" cy="12" r="6.5"/><path d="M9 9h6l-6 6h6"/></g></symbol>
+    <symbol id="i-steel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2 2.6 3.2-.6.7 3.2 2.9 1.5-1.4 3 1.4 2.8-2.9 1.6-.7 3.2-3.2-.6-2 2.6-2-2.6-3.2.6-.7-3.2-2.9-1.6 1.4-2.8-1.4-3 2.9-1.5.7-3.2 3.2.6z" fill="currentColor" fill-opacity=".15"/><circle cx="12" cy="12" r="3.5"/></g></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5" fill="currentColor" fill-opacity=".12"/><path d="M12 13.5V9M12 13.5l3 2M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></g></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M13 2L5 13.5h6L10 22l9-12h-6.5z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></g></symbol>
+  </defs>
+</svg>
+
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="data:image/webp;base64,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" alt="CØSMØS AURA emblem" width="219" height="240">
+      <div class="btxt">
+        <div class="bt"><b>CØSMØS AURA</b> · LAST Z</div>
+        <div class="bsub" data-i18n="tag">HQ construction</div>
+      </div>
+    </div>
+    <div class="hright">
+      <a class="home" href="https://cosmosaura.github.io/CosmosAura-LastZ/" data-i18n-aria="home" aria-label="CØSMØS AURA home" title="CØSMØS AURA home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4.5l8.5 7M6 9.5V19.5h4.5v-5.5h3v5.5H18V9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
+      <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></svg><select id="lang" aria-label="Language"></select></label>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow">// Construction grid · HQ 1–35</div>
+      <h1 data-i18n-html="h1">HQ <span>Construction</span> Calculator</h1>
+      <p class="lead" data-i18n="lead">Pick your current and target Headquarters level. You get the total Wood, Food, Zent and Steel, the base build time, and every building you have to upgrade on the way.</p>
+    </div>
+    <svg class="art" viewBox="0 0 300 190" role="img" data-i18n-aria="art" aria-label="Line drawing of a fortified headquarters">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bd4f0" stop-opacity=".22"/><stop offset="1" stop-color="#9bd4f0" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g fill="none" stroke="#9bd4f0" stroke-width="1.6" stroke-linejoin="round">
+        <ellipse cx="150" cy="172" rx="135" ry="12" stroke-opacity=".35"/>
+        <path d="M20 170v-36l14-8 14 8v36M252 170v-36l14-8 14 8v36" fill="url(#g1)"/>
+        <path d="M48 170v-22h204v22" stroke-opacity=".7"/>
+        <path d="M48 148l8-6h188l8 6" stroke-opacity=".7"/>
+        <path d="M88 170V96l62-30 62 30v74" fill="url(#g1)"/>
+        <path d="M110 170v-30h80v30"/>
+        <path d="M134 170v-20h32v20" stroke="#d4e7f5"/>
+        <path d="M130 96h40v26h-40z"/>
+        <path d="M150 66V30" />
+        <path d="M150 30l22 7-22 7" fill="#d4e7f5" fill-opacity=".35" stroke="#d4e7f5"/>
+        <path d="M138 52a17 17 0 0 1 24 0" stroke-opacity=".6"/>
+        <path d="M143 57a10 10 0 0 1 14 0" stroke-opacity=".6"/>
+        <path d="M30 126v-12M270 126v-12" stroke-opacity=".7"/>
+      </g>
+      <g id="lights" fill="#9bd4f0"></g>
+      <text x="150" y="114" text-anchor="middle" font-family="Share Tech Mono, monospace" font-size="15" fill="#ffffff" id="artLv">HQ 30</text>
+    </svg>
+  </section>
+
+  <section class="frame" aria-labelledby="pick-h">
+    <h2 class="h" id="pick-h" data-i18n="path">Upgrade path</h2>
+    <div class="picker">
+      <div class="field"><label for="cur" data-i18n="cur">Current HQ</label><select id="cur"></select></div>
+      <div class="arrow" id="pickArrow" aria-hidden="true">→</div>
+      <div class="field"><label for="tgt" data-i18n="tgt">Target HQ</label><select id="tgt"></select></div>
+    </div>
+    <div class="quick" id="quick" data-i18n-aria="quick" aria-label="Quick ranges"></div>
+    <div class="msg" id="msg" hidden></div>
+  </section>
+
+  <div class="badge" id="badge">LEVEL 25 → LEVEL 30</div>
+
+  <section class="frame" aria-labelledby="mx-h">
+    <div class="mhead">
+      <div><h2 class="h" id="mx-h" data-i18n="matrix">Resource requirement matrix</h2><p class="sub" id="mxSub"></p></div>
+      <button class="btn" id="copyBtn" type="button"><svg width="16" height="16"><use href="#i-copy"/></svg><span id="copyLbl">Copy result</span></button>
+    </div>
+    <div class="matrix" id="matrix"></div>
+  </section>
+
+  <section class="frame" aria-labelledby="req-h">
+    <h2 class="h" id="req-h" data-i18n="bReq">Buildings required</h2>
+    <p class="sub" data-i18n="bSub">Prerequisite buildings and the HQ upgrades that need them</p>
+    <div class="intel" id="intel"></div>
+  </section>
+
+  <section class="frame" aria-labelledby="bd-h">
+    <h2 class="h" id="bd-h" data-i18n="lvl">Level-by-level requirements</h2>
+    <p class="sub" id="bdSub"></p>
+    <div class="tbl"><table id="bd"></table></div>
+    <button class="btn toggle" id="allBtn" type="button" aria-expanded="false" aria-controls="allWrap">Show the full HQ 2–35 table</button>
+    <div class="tbl" id="allWrap" hidden><table id="all"></table></div>
+  </section>
+
+  <p class="note" data-i18n="note">Base costs and build times only. Speedups, VIP, research, refugee and event buffs are not applied. Costs are community-gathered from in-game upgrade screens and may shift slightly after game updates. Steel is only needed from HQ 31.</p>
+  <footer><b>CØSMØS AURA</b> · <span data-i18n="foot">Stronger together</span> · HQ CALC v1.2</footer>
+</div>
+
+<script>
+// ---------- translations ----------
+const LANGS=[["en","English"],["it","Italiano"],["fr","Français"],["de","Deutsch"],["es","Español"],["pl","Polski"],["tr","Türkçe"],["zh","中文"],["ko","한국어"],["id","Bahasa Indonesia"],["ar","العربية"]];
+const BKEYS={"City Wall":"b_wall","Radar":"b_radar","Assaulter Camp":"b_assault","Military Center":"b_mil","Alliance Center":"b_ally","Training Ground":"b_train","Laboratory":"b_lab","Hospital":"b_hosp","Shooter Camp":"b_shoot","Rider Camp":"b_rider"};
+const I18N={
+en:{hq:"HQ",arrow:"→",tag:"HQ construction",eyebrow:"// Construction grid · HQ 1–35",h1:"HQ <span>Construction</span> Calculator",
+ lead:"Pick your current and target Headquarters level. You get the total Wood, Food, Zent and Steel, the base build time, and every building you have to upgrade on the way.",
+ art:"Line drawing of a fortified headquarters",path:"Upgrade path",cur:"Current HQ",tgt:"Target HQ",quick:"Quick ranges",
+ errMax:"HQ 35 is the current max level. Pick a lower current level.",errLow:"Target must be higher than current. Showing the next level instead.",
+ badge:"LEVEL {c} → LEVEL {t}",matrix:"Resource requirement matrix",mxSub:"Projected costs · HQ {c} → {t} · {n}",upg1:"1 upgrade",upgN:"{n} upgrades",
+ copy:"Copy result",copied:"Copied",blocked:"Copy blocked",wood:"Wood",food:"Food",zent:"Zent",steel:"Steel",time:"Time",power:"Power",
+ steelNone:"Not needed below HQ 31",baseTime:"Base build time",bReq:"Buildings required",bSub:"Prerequisite buildings and the HQ upgrades that need them",
+ forHq:"For HQ {l}",noPre:"No building prerequisites in this range.",lvl:"Level-by-level requirements",lvlSub:"Cost to reach each level, HQ {a} to HQ {b}",
+ thLevel:"Level",thTime:"Build time",thPower:"HQ power",thReq:"Buildings required",total:"Total",none:"None",
+ showAll:"Show the full HQ 2–35 table",hideAll:"Hide the full table",
+ note:"Base costs and build times only. Speedups, VIP, research, refugee and event buffs are not applied. Costs are community-gathered from in-game upgrade screens and may shift slightly after game updates. Steel is only needed from HQ 31.",
+ foot:"Stronger together",home:"CØSMØS AURA home",lang:"Language",
+ b_wall:"City Wall",b_radar:"Radar",b_assault:"Assaulter Camp",b_mil:"Military Center",b_ally:"Alliance Center",b_train:"Training Ground",b_lab:"Laboratory",b_hosp:"Hospital",b_shoot:"Shooter Camp",b_rider:"Rider Camp"},
+it:{hq:"QG",tag:"Costruzione QG",eyebrow:"// Griglia di costruzione · QG 1–35",h1:"Calcolatore <span>costruzione</span> QG",
+ lead:"Scegli il livello attuale e quello obiettivo del Quartier Generale. Ottieni il totale di Legno, Cibo, Zent e Acciaio, il tempo base di costruzione e ogni edificio da potenziare lungo il percorso.",
+ art:"Disegno di un quartier generale fortificato",path:"Percorso di potenziamento",cur:"QG attuale",tgt:"QG obiettivo",quick:"Intervalli rapidi",
+ errMax:"QG 35 è il livello massimo attuale. Scegli un livello attuale più basso.",errLow:"L'obiettivo deve essere superiore al livello attuale. Viene mostrato il livello successivo.",
+ badge:"LIVELLO {c} → LIVELLO {t}",matrix:"Matrice delle risorse richieste",mxSub:"Costi previsti · QG {c} → {t} · {n}",upg1:"1 potenziamento",upgN:"{n} potenziamenti",
+ copy:"Copia risultato",copied:"Copiato",blocked:"Copia bloccata",wood:"Legno",food:"Cibo",zent:"Zent",steel:"Acciaio",time:"Tempo",power:"Potenza",
+ steelNone:"Non serve sotto il QG 31",baseTime:"Tempo base di costruzione",bReq:"Edifici richiesti",bSub:"Edifici prerequisiti e i potenziamenti del QG che li richiedono",
+ forHq:"Per QG {l}",noPre:"Nessun edificio prerequisito in questo intervallo.",lvl:"Requisiti livello per livello",lvlSub:"Costo per raggiungere ogni livello, da QG {a} a QG {b}",
+ thLevel:"Livello",thTime:"Tempo",thPower:"Potenza QG",thReq:"Edifici richiesti",total:"Totale",none:"Nessuno",
+ showAll:"Mostra la tabella completa QG 2–35",hideAll:"Nascondi la tabella completa",
+ note:"Solo costi e tempi di costruzione base. Acceleratori, VIP, ricerche, rifugiati e bonus evento non sono applicati. I costi sono raccolti dalla community dalle schermate di potenziamento in gioco e possono variare leggermente dopo gli aggiornamenti. L'Acciaio serve solo dal QG 31.",
+ foot:"Più forti insieme",home:"Home di CØSMØS AURA",lang:"Lingua",
+ b_wall:"Mura cittadine",b_radar:"Radar",b_assault:"Campo Assaltatori",b_mil:"Centro Militare",b_ally:"Centro Alleanza",b_train:"Campo di addestramento",b_lab:"Laboratorio",b_hosp:"Ospedale",b_shoot:"Campo Tiratori",b_rider:"Campo Cavalieri"},
+fr:{hq:"QG",tag:"Construction du QG",eyebrow:"// Grille de construction · QG 1–35",h1:"Calculateur de <span>construction</span> du QG",
+ lead:"Choisissez le niveau actuel et le niveau visé de votre Quartier général. Vous obtenez le total de Bois, Nourriture, Zent et Acier, le temps de construction de base et chaque bâtiment à améliorer en chemin.",
+ art:"Dessin d'un quartier général fortifié",path:"Parcours d'amélioration",cur:"QG actuel",tgt:"QG visé",quick:"Plages rapides",
+ errMax:"Le QG 35 est le niveau maximum actuel. Choisissez un niveau actuel plus bas.",errLow:"Le niveau visé doit être supérieur au niveau actuel. Affichage du niveau suivant.",
+ badge:"NIVEAU {c} → NIVEAU {t}",matrix:"Matrice des ressources requises",mxSub:"Coûts prévus · QG {c} → {t} · {n}",upg1:"1 amélioration",upgN:"{n} améliorations",
+ copy:"Copier le résultat",copied:"Copié",blocked:"Copie bloquée",wood:"Bois",food:"Nourriture",zent:"Zent",steel:"Acier",time:"Temps",power:"Puissance",
+ steelNone:"Inutile avant le QG 31",baseTime:"Temps de construction de base",bReq:"Bâtiments requis",bSub:"Bâtiments prérequis et améliorations du QG qui en ont besoin",
+ forHq:"Pour QG {l}",noPre:"Aucun bâtiment prérequis sur cette plage.",lvl:"Besoins niveau par niveau",lvlSub:"Coût pour atteindre chaque niveau, du QG {a} au QG {b}",
+ thLevel:"Niveau",thTime:"Temps",thPower:"Puissance QG",thReq:"Bâtiments requis",total:"Total",none:"Aucun",
+ showAll:"Afficher le tableau complet QG 2–35",hideAll:"Masquer le tableau complet",
+ note:"Coûts et temps de construction de base uniquement. Accélérateurs, VIP, recherches, réfugiés et bonus d'événement ne sont pas appliqués. Les coûts sont relevés par la communauté sur les écrans d'amélioration du jeu et peuvent varier légèrement après une mise à jour. L'Acier n'est requis qu'à partir du QG 31.",
+ foot:"Plus forts ensemble",home:"Accueil CØSMØS AURA",lang:"Langue",
+ b_wall:"Murs de la ville",b_radar:"Radar",b_assault:"Camp d'assaut",b_mil:"Centre militaire",b_ally:"Centre d'alliance",b_train:"Terrain d'entraînement",b_lab:"Laboratoire",b_hosp:"Hôpital",b_shoot:"Camp de tireurs",b_rider:"Camp de cavaliers"},
+de:{hq:"HQ",tag:"HQ-Bau",eyebrow:"// Bauraster · HQ 1–35",h1:"HQ-<span>Bau</span>rechner",
+ lead:"Wähle die aktuelle und die Ziel-Stufe deines Hauptquartiers. Du erhältst Holz, Nahrung, Zent und Stahl gesamt, die Basis-Bauzeit und jedes Gebäude, das du unterwegs ausbauen musst.",
+ art:"Strichzeichnung eines befestigten Hauptquartiers",path:"Ausbaupfad",cur:"Aktuelles HQ",tgt:"Ziel-HQ",quick:"Schnellauswahl",
+ errMax:"HQ 35 ist die aktuelle Maximalstufe. Wähle eine niedrigere aktuelle Stufe.",errLow:"Das Ziel muss höher als die aktuelle Stufe sein. Die nächste Stufe wird angezeigt.",
+ badge:"STUFE {c} → STUFE {t}",matrix:"Ressourcenbedarf",mxSub:"Geschätzte Kosten · HQ {c} → {t} · {n}",upg1:"1 Ausbau",upgN:"{n} Ausbauten",
+ copy:"Ergebnis kopieren",copied:"Kopiert",blocked:"Kopieren blockiert",wood:"Holz",food:"Nahrung",zent:"Zent",steel:"Stahl",time:"Zeit",power:"Macht",
+ steelNone:"Unter HQ 31 nicht nötig",baseTime:"Basis-Bauzeit",bReq:"Benötigte Gebäude",bSub:"Voraussetzungsgebäude und die HQ-Stufen, die sie brauchen",
+ forHq:"Für HQ {l}",noPre:"In diesem Bereich keine Gebäudevoraussetzungen.",lvl:"Bedarf pro Stufe",lvlSub:"Kosten für jede Stufe, HQ {a} bis HQ {b}",
+ thLevel:"Stufe",thTime:"Bauzeit",thPower:"HQ-Macht",thReq:"Benötigte Gebäude",total:"Gesamt",none:"Keine",
+ showAll:"Ganze Tabelle HQ 2–35 anzeigen",hideAll:"Ganze Tabelle ausblenden",
+ note:"Nur Basiskosten und Basis-Bauzeiten. Beschleuniger, VIP, Forschung, Flüchtlinge und Event-Boni sind nicht eingerechnet. Die Kosten stammen von der Community aus den Ausbau-Bildschirmen im Spiel und können sich nach Updates leicht ändern. Stahl wird erst ab HQ 31 benötigt.",
+ foot:"Gemeinsam stärker",home:"CØSMØS AURA Startseite",lang:"Sprache",
+ b_wall:"Stadtmauer",b_radar:"Radar",b_assault:"Sturmlager",b_mil:"Militärzentrum",b_ally:"Allianzzentrum",b_train:"Trainingsgelände",b_lab:"Labor",b_hosp:"Krankenhaus",b_shoot:"Schützenlager",b_rider:"Reiterlager"},
+es:{hq:"Cuartel",tag:"Construcción del cuartel",eyebrow:"// Cuadrícula de construcción · Cuartel 1–35",h1:"Calculadora de <span>construcción</span> del cuartel",
+ lead:"Elige el nivel actual y el objetivo de tu Cuartel general. Obtienes el total de Madera, Comida, Zent y Acero, el tiempo base de construcción y cada edificio que debes mejorar por el camino.",
+ art:"Dibujo de un cuartel general fortificado",path:"Ruta de mejora",cur:"Cuartel actual",tgt:"Cuartel objetivo",quick:"Rangos rápidos",
+ errMax:"El cuartel 35 es el nivel máximo actual. Elige un nivel actual más bajo.",errLow:"El objetivo debe ser mayor que el nivel actual. Se muestra el siguiente nivel.",
+ badge:"NIVEL {c} → NIVEL {t}",matrix:"Matriz de recursos necesarios",mxSub:"Costes previstos · Cuartel {c} → {t} · {n}",upg1:"1 mejora",upgN:"{n} mejoras",
+ copy:"Copiar resultado",copied:"Copiado",blocked:"Copia bloqueada",wood:"Madera",food:"Comida",zent:"Zent",steel:"Acero",time:"Tiempo",power:"Poder",
+ steelNone:"No hace falta antes del cuartel 31",baseTime:"Tiempo base de construcción",bReq:"Edificios necesarios",bSub:"Edificios requisito y las mejoras del cuartel que los necesitan",
+ forHq:"Para cuartel {l}",noPre:"No hay edificios requisito en este rango.",lvl:"Requisitos nivel por nivel",lvlSub:"Coste para alcanzar cada nivel, del cuartel {a} al {b}",
+ thLevel:"Nivel",thTime:"Tiempo",thPower:"Poder del cuartel",thReq:"Edificios necesarios",total:"Total",none:"Ninguno",
+ showAll:"Mostrar la tabla completa 2–35",hideAll:"Ocultar la tabla completa",
+ note:"Solo costes y tiempos base. No se aplican aceleradores, VIP, investigación, refugiados ni bonificaciones de eventos. Los costes los recopila la comunidad desde las pantallas de mejora del juego y pueden variar un poco tras una actualización. El Acero solo se necesita desde el cuartel 31.",
+ foot:"Más fuertes juntos",home:"Inicio de CØSMØS AURA",lang:"Idioma",
+ b_wall:"Muralla",b_radar:"Radar",b_assault:"Campamento de asalto",b_mil:"Centro militar",b_ally:"Centro de la alianza",b_train:"Campo de entrenamiento",b_lab:"Laboratorio",b_hosp:"Hospital",b_shoot:"Campamento de tiradores",b_rider:"Campamento de jinetes"},
+pl:{hq:"Kwatera",tag:"Budowa kwatery",eyebrow:"// Siatka budowy · Kwatera 1–35",h1:"Kalkulator <span>budowy</span> kwatery",
+ lead:"Wybierz obecny i docelowy poziom Kwatery głównej. Otrzymasz łączną ilość Drewna, Żywności, Zentów i Stali, bazowy czas budowy oraz każdy budynek, który musisz po drodze ulepszyć.",
+ art:"Rysunek ufortyfikowanej kwatery",path:"Ścieżka ulepszeń",cur:"Obecna kwatera",tgt:"Docelowa kwatera",quick:"Szybkie zakresy",
+ errMax:"Kwatera 35 to obecnie maksymalny poziom. Wybierz niższy obecny poziom.",errLow:"Cel musi być wyższy niż obecny poziom. Pokazuję następny poziom.",
+ badge:"POZIOM {c} → POZIOM {t}",matrix:"Macierz wymaganych surowców",mxSub:"Szacowane koszty · Kwatera {c} → {t} · {n}",upg1:"1 ulepszenie",upgFew:"{n} ulepszenia",upgN:"{n} ulepszeń",
+ copy:"Kopiuj wynik",copied:"Skopiowano",blocked:"Kopiowanie zablokowane",wood:"Drewno",food:"Żywność",zent:"Zent",steel:"Stal",time:"Czas",power:"Siła",
+ steelNone:"Niepotrzebna poniżej kwatery 31",baseTime:"Bazowy czas budowy",bReq:"Wymagane budynki",bSub:"Wymagane budynki i poziomy kwatery, które ich potrzebują",
+ forHq:"Dla kwatery {l}",noPre:"Brak wymaganych budynków w tym zakresie.",lvl:"Wymagania poziom po poziomie",lvlSub:"Koszt osiągnięcia każdego poziomu, od kwatery {a} do {b}",
+ thLevel:"Poziom",thTime:"Czas budowy",thPower:"Siła kwatery",thReq:"Wymagane budynki",total:"Razem",none:"Brak",
+ showAll:"Pokaż pełną tabelę 2–35",hideAll:"Ukryj pełną tabelę",
+ note:"Tylko bazowe koszty i czasy budowy. Przyspieszenia, VIP, badania, uchodźcy i bonusy z wydarzeń nie są uwzględnione. Koszty zebrała społeczność z ekranów ulepszeń w grze i mogą się nieco zmienić po aktualizacji. Stal jest potrzebna dopiero od kwatery 31.",
+ foot:"Razem silniejsi",home:"Strona główna CØSMØS AURA",lang:"Język",
+ b_wall:"Mury miejskie",b_radar:"Radar",b_assault:"Obóz szturmowców",b_mil:"Centrum wojskowe",b_ally:"Centrum sojuszu",b_train:"Plac treningowy",b_lab:"Laboratorium",b_hosp:"Szpital",b_shoot:"Obóz strzelców",b_rider:"Obóz jeźdźców"},
+tr:{hq:"Karargâh",tag:"Karargâh inşası",eyebrow:"// İnşa ızgarası · Karargâh 1–35",h1:"Karargâh <span>inşa</span> hesaplayıcı",
+ lead:"Mevcut ve hedef Karargâh seviyeni seç. Toplam Odun, Yiyecek, Zent ve Çelik miktarını, temel inşa süresini ve yol boyunca yükseltmen gereken her binayı görürsün.",
+ art:"Tahkimli bir karargâhın çizimi",path:"Yükseltme yolu",cur:"Mevcut karargâh",tgt:"Hedef karargâh",quick:"Hızlı aralıklar",
+ errMax:"Karargâh 35 şu anki en yüksek seviye. Daha düşük bir mevcut seviye seç.",errLow:"Hedef, mevcut seviyeden yüksek olmalı. Bir sonraki seviye gösteriliyor.",
+ badge:"SEVİYE {c} → SEVİYE {t}",matrix:"Gerekli kaynak tablosu",mxSub:"Tahmini maliyet · Karargâh {c} → {t} · {n}",upg1:"1 yükseltme",upgN:"{n} yükseltme",
+ copy:"Sonucu kopyala",copied:"Kopyalandı",blocked:"Kopyalama engellendi",wood:"Odun",food:"Yiyecek",zent:"Zent",steel:"Çelik",time:"Süre",power:"Güç",
+ steelNone:"Karargâh 31 öncesinde gerekmez",baseTime:"Temel inşa süresi",bReq:"Gerekli binalar",bSub:"Ön koşul binaları ve onlara ihtiyaç duyan karargâh yükseltmeleri",
+ forHq:"Karargâh {l} için",noPre:"Bu aralıkta ön koşul bina yok.",lvl:"Seviye seviye gereksinimler",lvlSub:"Her seviyeye ulaşma maliyeti, Karargâh {a} – {b}",
+ thLevel:"Seviye",thTime:"İnşa süresi",thPower:"Karargâh gücü",thReq:"Gerekli binalar",total:"Toplam",none:"Yok",
+ showAll:"Tam 2–35 tablosunu göster",hideAll:"Tam tabloyu gizle",
+ note:"Yalnızca temel maliyet ve inşa süreleri. Hızlandırıcılar, VIP, araştırma, mülteci ve etkinlik bonusları dahil değildir. Maliyetler topluluk tarafından oyundaki yükseltme ekranlarından toplanmıştır ve güncellemelerden sonra biraz değişebilir. Çelik yalnızca Karargâh 31'den itibaren gerekir.",
+ foot:"Birlikte daha güçlü",home:"CØSMØS AURA ana sayfa",lang:"Dil",
+ b_wall:"Şehir Surları",b_radar:"Radar",b_assault:"Saldırgan Kampı",b_mil:"Askerî Merkez",b_ally:"İttifak Merkezi",b_train:"Eğitim Alanı",b_lab:"Laboratuvar",b_hosp:"Hastane",b_shoot:"Nişancı Kampı",b_rider:"Binici Kampı"},
+zh:{hq:"总部",tag:"总部建设",eyebrow:"// 建造网格 · 总部 1–35",h1:"总部<span>建设</span>计算器",
+ lead:"选择当前和目标总部等级，即可查看所需木材、食物、Zent 和钢材总量、基础建造时间，以及沿途需要升级的所有建筑。",
+ art:"设防总部的线条图",path:"升级路线",cur:"当前总部",tgt:"目标总部",quick:"快捷范围",
+ errMax:"总部 35 是目前的最高等级，请选择更低的当前等级。",errLow:"目标等级必须高于当前等级，已改为显示下一级。",
+ badge:"等级 {c} → 等级 {t}",matrix:"资源需求矩阵",mxSub:"预计消耗 · 总部 {c} → {t} · {n}",upg1:"1 次升级",upgN:"{n} 次升级",
+ copy:"复制结果",copied:"已复制",blocked:"无法复制",wood:"木材",food:"食物",zent:"Zent",steel:"钢材",time:"时间",power:"战力",
+ steelNone:"总部 31 以下不需要",baseTime:"基础建造时间",bReq:"所需建筑",bSub:"前置建筑及需要它们的总部等级",
+ forHq:"用于总部 {l}",noPre:"此范围内没有前置建筑要求。",lvl:"逐级需求",lvlSub:"升至每一级的消耗，总部 {a} 至 {b}",
+ thLevel:"等级",thTime:"建造时间",thPower:"总部战力",thReq:"所需建筑",total:"合计",none:"无",
+ showAll:"显示完整的 2–35 级表格",hideAll:"隐藏完整表格",
+ note:"仅为基础消耗和建造时间，未计入加速、VIP、研究、难民和活动加成。数据由社区从游戏内升级界面收集，游戏更新后可能略有变化。钢材从总部 31 起才需要。",
+ foot:"团结更强",home:"CØSMØS AURA首页",lang:"语言",
+ b_wall:"城墙",b_radar:"雷达",b_assault:"突击兵营",b_mil:"军事中心",b_ally:"联盟中心",b_train:"训练场",b_lab:"实验室",b_hosp:"医院",b_shoot:"射手兵营",b_rider:"骑手兵营"},
+ko:{hq:"본부",tag:"본부 건설",eyebrow:"// 건설 그리드 · 본부 1–35",h1:"본부 <span>건설</span> 계산기",
+ lead:"현재 본부 레벨과 목표 레벨을 고르세요. 필요한 목재, 식량, Zent, 강철 총량과 기본 건설 시간, 그리고 그 과정에서 업그레이드해야 할 모든 건물을 보여 드립니다.",
+ art:"요새화된 본부 선화",path:"업그레이드 경로",cur:"현재 본부",tgt:"목표 본부",quick:"빠른 범위",
+ errMax:"본부 35가 현재 최고 레벨입니다. 더 낮은 현재 레벨을 고르세요.",errLow:"목표는 현재 레벨보다 높아야 합니다. 다음 레벨을 표시합니다.",
+ badge:"레벨 {c} → 레벨 {t}",matrix:"필요 자원 매트릭스",mxSub:"예상 비용 · 본부 {c} → {t} · {n}",upg1:"업그레이드 1회",upgN:"업그레이드 {n}회",
+ copy:"결과 복사",copied:"복사됨",blocked:"복사 차단됨",wood:"목재",food:"식량",zent:"Zent",steel:"강철",time:"시간",power:"전투력",
+ steelNone:"본부 31 미만에서는 필요 없음",baseTime:"기본 건설 시간",bReq:"필요 건물",bSub:"선행 건물과 그 건물이 필요한 본부 레벨",
+ forHq:"본부 {l}에 필요",noPre:"이 범위에는 선행 건물 조건이 없습니다.",lvl:"레벨별 요구 사항",lvlSub:"각 레벨 도달 비용, 본부 {a}~{b}",
+ thLevel:"레벨",thTime:"건설 시간",thPower:"본부 전투력",thReq:"필요 건물",total:"합계",none:"없음",
+ showAll:"2–35 전체 표 보기",hideAll:"전체 표 숨기기",
+ note:"기본 비용과 기본 건설 시간만 표시합니다. 가속, VIP, 연구, 난민, 이벤트 버프는 반영되지 않습니다. 비용은 커뮤니티가 게임 내 업그레이드 화면에서 수집했으며 업데이트 후 조금 달라질 수 있습니다. 강철은 본부 31부터 필요합니다.",
+ foot:"함께라서 더 강하다",home:"CØSMØS AURA 홈",lang:"언어",
+ b_wall:"성벽",b_radar:"레이더",b_assault:"돌격병 캠프",b_mil:"군사 센터",b_ally:"연맹 센터",b_train:"훈련장",b_lab:"연구소",b_hosp:"병원",b_shoot:"사수 캠프",b_rider:"라이더 캠프"},
+id:{hq:"HQ",tag:"Konstruksi HQ",eyebrow:"// Grid konstruksi · HQ 1–35",h1:"Kalkulator <span>Konstruksi</span> HQ",
+ lead:"Pilih level Markas (HQ) saat ini dan targetmu. Kamu akan melihat total Kayu, Makanan, Zent dan Baja, waktu bangun dasar, serta setiap bangunan yang harus ditingkatkan di sepanjang jalan.",
+ art:"Gambar garis markas berbenteng",path:"Jalur peningkatan",cur:"HQ saat ini",tgt:"HQ target",quick:"Rentang cepat",
+ errMax:"HQ 35 adalah level maksimum saat ini. Pilih level saat ini yang lebih rendah.",errLow:"Target harus lebih tinggi dari level saat ini. Menampilkan level berikutnya.",
+ badge:"LEVEL {c} → LEVEL {t}",matrix:"Matriks kebutuhan sumber daya",mxSub:"Perkiraan biaya · HQ {c} → {t} · {n}",upg1:"1 peningkatan",upgN:"{n} peningkatan",
+ copy:"Salin hasil",copied:"Tersalin",blocked:"Salin diblokir",wood:"Kayu",food:"Makanan",zent:"Zent",steel:"Baja",time:"Waktu",power:"Kekuatan",
+ steelNone:"Tidak perlu di bawah HQ 31",baseTime:"Waktu bangun dasar",bReq:"Bangunan yang dibutuhkan",bSub:"Bangunan prasyarat dan level HQ yang membutuhkannya",
+ forHq:"Untuk HQ {l}",noPre:"Tidak ada bangunan prasyarat di rentang ini.",lvl:"Kebutuhan per level",lvlSub:"Biaya untuk mencapai tiap level, HQ {a} sampai HQ {b}",
+ thLevel:"Level",thTime:"Waktu bangun",thPower:"Kekuatan HQ",thReq:"Bangunan dibutuhkan",total:"Total",none:"Tidak ada",
+ showAll:"Tampilkan tabel lengkap HQ 2–35",hideAll:"Sembunyikan tabel lengkap",
+ note:"Hanya biaya dan waktu bangun dasar. Percepatan, VIP, riset, pengungsi dan buff event tidak dihitung. Biaya dikumpulkan komunitas dari layar peningkatan di dalam game dan bisa sedikit berubah setelah pembaruan. Baja baru dibutuhkan mulai HQ 31.",
+ foot:"Bersama lebih kuat",home:"Beranda CØSMØS AURA",lang:"Bahasa",
+ b_wall:"Tembok Kota",b_radar:"Radar",b_assault:"Kamp Penyerbu",b_mil:"Pusat Militer",b_ally:"Pusat Aliansi",b_train:"Lapangan Latihan",b_lab:"Laboratorium",b_hosp:"Rumah Sakit",b_shoot:"Kamp Penembak",b_rider:"Kamp Penunggang"},
+ar:{hq:"المقر",arrow:"←",tag:"بناء المقر",eyebrow:"// شبكة البناء · المقر 1–35",h1:"حاسبة <span>بناء</span> المقر",
+ lead:"اختر مستوى المقر الحالي والمستوى المستهدف. ستحصل على إجمالي الخشب والطعام وZent والفولاذ، ووقت البناء الأساسي، وكل مبنى عليك ترقيته في الطريق.",
+ art:"رسم خطي لمقر محصّن",path:"مسار الترقية",cur:"المقر الحالي",tgt:"المقر المستهدف",quick:"نطاقات سريعة",
+ errMax:"المقر 35 هو أعلى مستوى حاليًا. اختر مستوى حاليًا أقل.",errLow:"يجب أن يكون الهدف أعلى من المستوى الحالي. نعرض المستوى التالي بدلًا من ذلك.",
+ badge:"المستوى {c} ← المستوى {t}",matrix:"مصفوفة الموارد المطلوبة",mxSub:"التكلفة المتوقعة · المقر {c} ← {t} · {n}",upg1:"ترقية واحدة",upgN:"{n} ترقيات",
+ copy:"نسخ النتيجة",copied:"تم النسخ",blocked:"تعذّر النسخ",wood:"الخشب",food:"الطعام",zent:"Zent",steel:"الفولاذ",time:"الوقت",power:"القوة",
+ steelNone:"غير مطلوب قبل المقر 31",baseTime:"وقت البناء الأساسي",bReq:"المباني المطلوبة",bSub:"المباني الشرطية وترقيات المقر التي تحتاجها",
+ forHq:"للمقر {l}",noPre:"لا توجد مبانٍ شرطية في هذا النطاق.",lvl:"المتطلبات مستوى بمستوى",lvlSub:"تكلفة الوصول إلى كل مستوى، من المقر {a} إلى {b}",
+ thLevel:"المستوى",thTime:"وقت البناء",thPower:"قوة المقر",thReq:"المباني المطلوبة",total:"الإجمالي",none:"لا شيء",
+ showAll:"عرض الجدول الكامل 2–35",hideAll:"إخفاء الجدول الكامل",
+ note:"التكاليف وأوقات البناء الأساسية فقط. لا تُحتسب التسريعات وVIP والأبحاث واللاجئون ومكافآت الفعاليات. جمع المجتمع التكاليف من شاشات الترقية داخل اللعبة، وقد تتغير قليلًا بعد التحديثات. الفولاذ مطلوب فقط من المقر 31.",
+ foot:"معًا أقوى",home:"الصفحة الرئيسية لCØSMØS AURA",lang:"اللغة",
+ b_wall:"سور المدينة",b_radar:"الرادار",b_assault:"معسكر المهاجمين",b_mil:"المركز العسكري",b_ally:"مركز التحالف",b_train:"ساحة التدريب",b_lab:"المختبر",b_hosp:"المستشفى",b_shoot:"معسكر الرماة",b_rider:"معسكر الفرسان"}
+};
+let L="en";
+const t=(k,v={})=>{let s=(I18N[L]&&I18N[L][k])??I18N.en[k]??k;for(const p in v)s=s.split("{"+p+"}").join(v[p]);return s};
+const bname=b=>t(BKEYS[b]||b);
+const upg=n=>{if(n===1)return t("upg1");if(L==="pl"){const a=n%10,b=n%100;if(a>=2&&a<=4&&(b<12||b>14))return t("upgFew",{n})}return t("upgN",{n})};
+
+// ---------- data: cost to upgrade INTO each level ----------
+const D=(d,h=0,m=0,s=0)=>((d*24+h)*60+m)*60+s;
+const K=1e3,M=1e6,B=1e9;
+const HQ=[
+ [1, 0,0,0,0, 0, 144, []],
+ [2, 0,10.4*K,0,0, D(0,0,0,3), 1467, []],
+ [3, 0,15.6*K,0,0, D(0,0,0,5), 3088, []],
+ [4, 0,23.3*K,0,0, D(0,0,1,57), 5073, ["City Wall"]],
+ [5, 0,46.7*K,0,0, D(0,0,13,20), 7881, ["Radar","Assaulter Camp"]],
+ [6, 140*K,140*K,27.4*K,0, D(0,0,19,43), 15299, ["Military Center"]],
+ [7, 280*K,280*K,54.8*K,0, D(0,0,40,38), 25789, ["Alliance Center","Training Ground"]],
+ [8, 448*K,448*K,87.8*K,0, D(0,1,15), 39060, ["Laboratory","Assaulter Camp"]],
+ [9, 717*K,717*K,140*K,0, D(0,1,50), 55842, ["Laboratory","Hospital"]],
+ [10, 860*K,860*K,168*K,0, D(0,2,45), 75226, ["Laboratory","Shooter Camp"]],
+ [11, 2.15*M,2.15*M,421*K,0, D(0,3,53), 103299, ["Laboratory","Rider Camp"]],
+ [12, 3.65*M,3.65*M,716*K,0, D(0,5), 141207, ["Laboratory","City Wall"]],
+ [13, 4.02*M,4.02*M,788*K,0, D(0,8,1), 180967, ["Laboratory","Alliance Center"]],
+ [14, 5.63*M,5.63*M,1.10*M,0, D(0,12,51), 228002, ["Laboratory","Assaulter Camp"]],
+ [15, 7.88*M,7.88*M,1.54*M,0, D(0,18,16), 283654, ["Laboratory","Shooter Camp"]],
+ [16, 14.0*M,14.0*M,2.75*M,0, D(1,3), 357920, ["Laboratory","Rider Camp"]],
+ [17, 18.2*M,18.2*M,3.57*M,0, D(1,15), 442588, ["Laboratory","City Wall"]],
+ [18, 31.9*M,31.9*M,6.25*M,0, D(2,6), 554597, ["Laboratory","Alliance Center"]],
+ [19, 38.3*M,38.3*M,7.50*M,0, D(3,7), 677297, ["Laboratory","Assaulter Camp"]],
+ [20, 68.9*M,68.9*M,13.5*M,0, D(5,9), 841916, ["Laboratory","Shooter Camp"]],
+ [21, 96.5*M,96.5*M,18.9*M,0, D(8,1), 1036696, ["Laboratory","Rider Camp"]],
+ [22, 125*M,125*M,24.6*M,0, D(12), 1258799, ["Laboratory","City Wall"]],
+ [23, 157*M,157*M,30.7*M,0, D(18), 1507089, ["Laboratory","Alliance Center"]],
+ [24, 196*M,196*M,38.4*M,0, D(25,3), 1784698, ["Laboratory","Assaulter Camp"]],
+ [25, 333*M,333*M,65.3*M,0, D(35,3), 2146664, ["Laboratory","Shooter Camp"]],
+ [26, 467*M,467*M,91.4*M,0, D(49,3), 2574942, ["Laboratory","Rider Camp"]],
+ [27, 606*M,606*M,119*M,0, D(63,20), 3063306, ["Laboratory","City Wall"]],
+ [28, 849*M,849*M,166*M,0, D(82,22), 3641000, ["Laboratory","Alliance Center"]],
+ [29, 1.19*B,1.19*B,233*M,0, D(107,18), 4324660, ["Laboratory","Assaulter Camp"]],
+ [30, 1.66*B,1.66*B,326*M,0, D(140,1), 5133543, ["Laboratory","Shooter Camp"]],
+ [31, 1.45*B,1.45*B,284*M,2.66*M, D(136,22), 5890000, ["Laboratory","Rider Camp"]],
+ [32, 1.74*B,1.74*B,341*M,3.73*M, D(164,8), 6720000, ["City Wall"]],
+ [33, 2.09*B,2.09*B,409*M,4.85*M, D(197,5), 7620000, ["Alliance Center"]],
+ [34, 2.35*B,2.35*B,470.00*M,6.24*M, D(226,19), 8590000, ["Assaulter Camp"]],
+ [35, 2.71*B,2.71*B,540.94*M,7.53*M, D(260,19), 9640000, ["Shooter Camp"]],
+].map(r=>({lv:r[0],wood:r[1],food:r[2],zent:r[3],steel:r[4],t:r[5],pw:r[6],req:r[7]}));
+
+const fmt=n=>{if(!n)return"—";const a=Math.abs(n);
+  if(a>=B)return(n/B).toFixed(2)+"B";if(a>=M)return(n/M).toFixed(2)+"M";if(a>=K)return(n/K).toFixed(1)+"K";return Math.round(n).toLocaleString("en-US")};
+const full=n=>Math.round(n).toLocaleString("en-US");
+const ftime=s=>{if(!s)return"—";const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
+  const p=[];if(d)p.push(d+"d");if(h)p.push(h+"h");if(m)p.push(m+"m");if(!d&&!h&&sec)p.push(sec+"s");return p.join(" ")||"0s"};
+
+const $=id=>document.getElementById(id);
+const cur=$("cur"),tgt=$("tgt"),langSel=$("lang");
+for(let i=1;i<=35;i++){cur.add(new Option("HQ "+i,i));tgt.add(new Option("HQ "+i,i));}
+let st={c:25,t:30};
+try{const v=JSON.parse(localStorage.getItem("cosmosHQ")||"null");if(v&&v.c&&v.t)st=v}catch(e){}
+cur.value=st.c;tgt.value=st.t;
+
+const presets=[[20,25],[25,30],[30,35],[33,35],[1,35]];
+$("quick").innerHTML=presets.map(([a,b])=>`<button class="btn" type="button" data-a="${a}" data-b="${b}">${a} → ${b}</button>`).join("");
+$("quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur.value=b.dataset.a;tgt.value=b.dataset.b;run()});
+
+const head=()=>`<thead><tr><th>${t("thLevel")}</th><th>${t("wood")}</th><th>${t("food")}</th><th>${t("zent")}</th><th>${t("steel")}</th><th>${t("thTime")}</th><th>${t("thPower")}</th><th>${t("thReq")}</th></tr></thead>`;
+const row=(r,cls="")=>`<tr class="${cls}"><td class="lvl">${t("hq")} ${r.lv}</td><td class="w" title="${full(r.wood)}">${fmt(r.wood)}</td><td class="f" title="${full(r.food)}">${fmt(r.food)}</td><td class="zz" title="${full(r.zent)}">${fmt(r.zent)}</td><td class="${r.steel?'s':'dim'}" title="${full(r.steel)}">${fmt(r.steel)}</td><td>${ftime(r.t)}</td><td>${fmt(r.pw)}</td><td class="req">${r.req.map(bname).join(" · ")||t("none")}</td></tr>`;
+
+let lastText="",copyTimer=0;
+function lights(tv){
+  const n=Math.round(tv/35*12);let h="";
+  for(let i=0;i<12;i++)h+=`<rect x="${97+i*9}" y="128" width="5" height="5" opacity="${i<n?0.95:0.15}"/>`;
+  $("lights").innerHTML=h;$("artLv").textContent=t("hq")+" "+tv;
+}
+function run(){
+  let c=+cur.value,tv=+tgt.value;
+  const msg=$("msg");
+  if(tv<=c){msg.hidden=false;msg.textContent=c===35?t("errMax"):t("errLow");
+    if(c===35)c=34;tv=c+1;}else msg.hidden=true;
+  try{localStorage.setItem("cosmosHQ",JSON.stringify({c:+cur.value,t:+tgt.value}))}catch(e){}
+  const rows=HQ.filter(r=>r.lv>c&&r.lv<=tv);
+  const sum=k=>rows.reduce((a,r)=>a+r[k],0);
+  const tot={wood:sum("wood"),food:sum("food"),zent:sum("zent"),steel:sum("steel"),t:sum("t")};
+  const pGain=HQ[tv-1].pw-HQ[c-1].pw;
+  $("badge").textContent=t("badge",{c,t:tv});
+  $("mxSub").textContent=t("mxSub",{c,t:tv,n:upg(rows.length)});
+  $("bdSub").textContent=t("lvlSub",{a:c+1,b:tv});
+  const tile=(k,ic,col,v,x)=>`<div class="tile" style="--c:${col}"><div class="k"><svg style="color:${col}"><use href="#${ic}"/></svg>${k}</div><div class="v">${v}</div><div class="x">${x}</div></div>`;
+  const ar=t("arrow")||"→";
+  $("matrix").innerHTML=
+    tile(t("wood"),"i-wood","var(--wood)",fmt(tot.wood),`<span class="ltr">${full(tot.wood)}</span>`)+
+    tile(t("food"),"i-food","var(--food)",fmt(tot.food),`<span class="ltr">${full(tot.food)}</span>`)+
+    tile(t("zent"),"i-zent","var(--zent)",fmt(tot.zent),`<span class="ltr">${full(tot.zent)}</span>`)+
+    tile(t("steel"),"i-steel","var(--steel)",fmt(tot.steel),tot.steel?`<span class="ltr">${full(tot.steel)}</span>`:t("steelNone"))+
+    tile(t("time"),"i-time","var(--time)",ftime(tot.t),t("baseTime"))+
+    tile(t("power"),"i-power","var(--power)","+"+fmt(pGain),`<span class="ltr">${fmt(HQ[c-1].pw)} → ${fmt(HQ[tv-1].pw)}</span>`);
+  const map={};rows.forEach(r=>r.req.forEach(b=>(map[b]=map[b]||[]).push(r.lv)));
+  const keys=Object.keys(map).sort((a,b)=>map[b].length-map[a].length||bname(a).localeCompare(bname(b)));
+  $("intel").innerHTML=keys.length?keys.map(k=>`<div class="bld"><b>${bname(k)}</b><span>${t("forHq",{l:map[k].join(" · ")})}</span></div>`).join(""):`<p class="note">${t("noPre")}</p>`;
+  $("bd").innerHTML=head()+"<tbody>"+rows.map(r=>row(r)).join("")+"</tbody>"+
+    `<tfoot><tr><td>${t("total")}</td><td>${fmt(tot.wood)}</td><td>${fmt(tot.food)}</td><td>${fmt(tot.zent)}</td><td>${fmt(tot.steel)}</td><td>${ftime(tot.t)}</td><td>+${fmt(pGain)}</td><td></td></tr></tfoot>`;
+  $("all").innerHTML=head()+"<tbody>"+HQ.slice(1).map(r=>row(r,r.lv>c&&r.lv<=tv?"inrange":"")).join("")+"</tbody>";
+  lights(tv);
+  lastText=`CØSMØS AURA · ${t("hq")} ${c} ${ar} ${tv}\n${t("wood")}: ${fmt(tot.wood)}\n${t("food")}: ${fmt(tot.food)}\n${t("zent")}: ${fmt(tot.zent)}\n${t("steel")}: ${fmt(tot.steel)}\n${t("time")}: ${ftime(tot.t)}\n${t("bReq")}: ${keys.map(bname).join(", ")||t("none")}`;
+}
+
+function setAllBtn(){const w=$("allWrap");$("allBtn").textContent=w.hidden?t("showAll"):t("hideAll");$("allBtn").setAttribute("aria-expanded",String(!w.hidden))}
+function applyLang(l){
+  L=I18N[l]?l:"en";
+  const root=document.documentElement;
+  root.lang=L==="zh"?"zh-CN":L;root.dir=L==="ar"?"rtl":"ltr";
+  langSel.value=L;langSel.setAttribute("aria-label",t("lang"));
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el=>el.innerHTML=t(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>{const v=t(el.dataset.i18nAria);el.setAttribute("aria-label",v);if(el.hasAttribute("title"))el.setAttribute("title",v)});
+  for(const s of [cur,tgt])[...s.options].forEach(o=>o.text=t("hq")+" "+o.value);
+  $("pickArrow").textContent=t("arrow")||"→";
+  $("copyLbl").textContent=t("copy");
+  setAllBtn();run();
+}
+// language: shared with the CØSMØS AURA home page (same site, same "cosmos-lang" setting)
+langSel.innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("");
+function pickLang(){
+  try{const q=new URLSearchParams(location.search).get("lang");if(q&&I18N[q])return q}catch(e){}
+  try{const v=JSON.parse(localStorage.getItem("cosmos-lang")||"null");if(v&&I18N[v])return v}catch(e){}
+  for(const n of(navigator.languages||[navigator.language||"en"])){const c=String(n).toLowerCase().slice(0,2);if(c==="in")return"id";if(I18N[c])return c}
+  return"en";
+}
+langSel.addEventListener("change",()=>{try{localStorage.setItem("cosmos-lang",JSON.stringify(langSel.value))}catch(e){}applyLang(langSel.value)});
+cur.addEventListener("change",run);tgt.addEventListener("change",run);
+$("allBtn").addEventListener("click",()=>{const w=$("allWrap");w.hidden=!w.hidden;setAllBtn()});
+$("copyBtn").addEventListener("click",async()=>{const lbl=$("copyLbl");clearTimeout(copyTimer);
+  try{await navigator.clipboard.writeText(lastText);lbl.textContent=t("copied")}catch(e){lbl.textContent=t("blocked")}
+  copyTimer=setTimeout(()=>lbl.textContent=t("copy"),1600)});
+applyLang(pickLang());
+
+// starfield
+(()=>{const c=$("stars"),x=c.getContext("2d");let s=[];
+ function size(){const dpr=window.devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  const n=Math.round(innerWidth*innerHeight/2600);s=Array.from({length:n},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.3+.2,a:Math.random()*.7+.2,sp:Math.random()*.02+.004,p:Math.random()*6.28}));}
+ function draw(tm){x.fillStyle="#000";x.fillRect(0,0,innerWidth,innerHeight);
+  for(const q of s){x.globalAlpha=q.a*(.65+.35*Math.sin(q.p+tm*q.sp*.06));x.fillStyle="#fff";x.beginPath();x.arc(q.x,q.y,q.r,0,6.283);x.fill();}
+  x.globalAlpha=1;requestAnimationFrame(draw);}
+ size();addEventListener("resize",size);requestAnimationFrame(draw);})();
+</script>
+</body>
+</html>

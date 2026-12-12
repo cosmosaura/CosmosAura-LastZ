@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CØSMØS AURA Research Tracker</title>
+<meta name="claude:search" content="A Last Z research badge tracker for an alliance. Players set their level on each node of six research trees and see badges spent, badges remaining and a weekly finish estimate. Dark starfield look with a home button and a language picker for eleven languages.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one-column field console over a starfield, matching the CØSMØS AURA Migration Calculator (black, baby blue, lavender, white numbers). Deliberately single dark look. */
+:root{
+  color-scheme:dark;
+  --bg:#000000; --panel:#080b0e; --panel-2:#121920; --line:#222c36;
+  --fg:#ffffff; --muted:#aab2c8; --faint:#6a7190;
+  --accent:#9bd4f0; --accent-ink:#02131b; --accent-dim:rgba(155,212,240,.12);
+  --lav:#d4e7f5; --track:#182129; --done:#d4e7f5; --warn:#ff9c8a;
+  --f-display:"Chakra Petch","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,6.4vw,40px);line-height:1.05;margin:0;white-space:nowrap;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);text-shadow:0 0 18px rgba(155,212,240,.25)}
+.subt{font-family:var(--f-display);font-weight:600;font-size:clamp(17px,4.6vw,21px);letter-spacing:.08em;text-transform:uppercase}
+.eyebrow{font-family:var(--f-num);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--lav)}
+.sub{color:var(--muted);margin:6px 0 0;max-width:62ch;font-size:14px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:flex;flex-direction:column;gap:6px;font-family:var(--f-display);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+input[type=text],input[type=number]{font:inherit;font-family:var(--f-body);font-size:16px;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:11px 12px;width:100%;min-width:0;text-transform:none;letter-spacing:0}
+input[type=number]{font-family:var(--f-num)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.summary{background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.summary::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent)}
+.big{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.big .pct{font-weight:700;font-size:clamp(40px,12vw,56px);line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font-family:var(--f-num);font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.stat span{font-family:var(--f-display);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.14em}
+.bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.bar.done i{background:var(--done)}
+.trees{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.treerow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:13px}
+.treerow>span:first-child{color:var(--muted)}
+.treerow .bar{grid-column:1/-1;height:5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{font-family:var(--f-display);font-weight:600;letter-spacing:.06em;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);padding:9px 12px;font-size:14px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tab{border:none;background:none;border-radius:0;padding:10px 10px 9px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);white-space:nowrap;border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.treehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.treehead h2{font-family:var(--f-display);font-size:18px;letter-spacing:.12em;margin:0;text-transform:uppercase;color:var(--accent)}
+.meta{font-size:13px;color:var(--muted)}
+.nodes{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.node{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:11px 12px;border-top:1px solid var(--line);align-items:center}
+.node:first-child{border-top:none}
+.node:nth-child(even){background:rgba(255,255,255,.025)}
+.node .nm{font-weight:600;min-width:0}
+.node .cost{font-size:12px;color:var(--faint)}
+.node.max .nm::after{content:"MAX";margin-left:8px;font-family:var(--f-num);font-size:10px;color:var(--lav);border:1px solid var(--lav);border-radius:3px;padding:1px 4px;vertical-align:2px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:34px;height:34px;padding:0;font-size:18px;line-height:1;color:var(--fg)}
+.step button.mx{width:auto;padding:0 9px;font-size:12px;color:var(--accent);border-color:var(--accent)}
+.step input{width:48px;text-align:center;padding:7px 2px;font-size:15px}
+.step .of{font-family:var(--f-num);font-size:12px;color:var(--faint);min-width:28px}
+.node .bar{grid-column:1/-1;height:4px}
+.exact{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:14px}
+.exact p{margin:0;font-size:13px;color:var(--faint)}
+.note{font-size:12px;color:var(--faint);margin:0;max-width:70ch}
+.note a{color:var(--accent)}
+.toast{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--panel-2);color:var(--lav);border:1px solid var(--lav);padding:9px 14px;border-radius:6px;font-size:13px;font-family:var(--f-num)}
+@media (max-width:460px){.stats{grid-template-columns:1fr 1fr}.who{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(155,212,240,.035) 0 1px,transparent 1px 3px)}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid rgba(155,212,240,.22);padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:14px;flex:1 1 260px;min-width:0}
+.logo{height:72px;width:auto;display:block;flex:none;filter:drop-shadow(0 0 10px rgba(212,231,245,.35))}
+.btxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bt{font-family:var(--f-display);font-weight:700;font-size:clamp(20px,5vw,28px);letter-spacing:.14em;line-height:1.1;color:#eef0ff}
+.bt b{color:var(--accent);font-weight:700}
+.bsub{font-family:"Share Tech Mono",ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);line-height:1.45}
+.hright{display:flex;align-items:center;gap:10px;flex:none;margin-inline-start:auto}
+.home,.lang{height:48px;border:1px solid rgba(212,231,245,.32);border-radius:8px;background:#172029;color:var(--accent)}
+.home{width:48px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.home svg{width:24px;height:24px}
+.home:hover,.lang:hover{border-color:var(--lav)}
+.home:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.lang{display:inline-flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer}
+.lang svg{width:22px;height:22px;flex:none}
+.lang select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--fg);font-family:"Share Tech Mono",ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:.02em;padding:8px 0;cursor:pointer;max-width:10em}
+.lang select option{background:#101820;color:#fff}
+.lang:focus-within{outline:2px solid var(--lav);outline-offset:2px}
+@media (max-width:460px){.logo{height:60px}}
+.subhead{display:flex;flex-direction:column;gap:6px}
+[dir=rtl] .step{direction:ltr}
+[dir=rtl] .treerow .num,[dir=rtl] .cost,[dir=rtl] .stat b,[dir=rtl] .pct{direction:ltr;unicode-bidi:isolate;text-align:right}
+[dir=rtl] .tab,[dir=rtl] .nm,[dir=rtl] .treerow>span:first-child,[dir=rtl] .treehead h2{unicode-bidi:plaintext}
+</style>
+</head>
+<body>
+
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="data:image/webp;base64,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" alt="CØSMØS AURA emblem" width="219" height="240">
+      <div class="btxt">
+        <div class="bt"><b>CØSMØS AURA</b> · LAST Z</div>
+        <div class="bsub"><span data-t="title">Research tracker</span> · Last Z</div>
+      </div>
+    </div>
+    <div class="hright">
+      <a class="home" id="homeBtn" href="https://cosmosaura.github.io/CosmosAura-LastZ/" aria-label="CØSMØS AURA home" title="CØSMØS AURA home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4.5l8.5 7M6 9.5V19.5h4.5v-5.5h3v5.5H18V9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
+      <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></svg><select id="langSel" aria-label="Language"></select></label>
+    </div>
+  </header>
+  <p class="sub" data-t="sub"></p>
+
+  <div class="who">
+    <label class="f" for="pname"><span data-t="pname">Player name</span><input type="text" id="pname" placeholder="e.g. Sanjanaaaa" autocomplete="off"></label>
+    <label class="f" for="weekly"><span data-t="weekly">Badges you earn per week</span><input type="number" id="weekly" min="0" step="500" placeholder="e.g. 10000"></label>
+  </div>
+
+  <section class="summary" aria-label="Overall progress">
+    <div class="big">
+      <div class="pct num" id="gPct">0%</div>
+      <div class="meta" id="gEta">Add weekly badges to see a finish estimate</div>
+    </div>
+    <div class="bar" id="gBar"><i></i></div>
+    <div class="stats">
+      <div class="stat"><b id="gSpent">0</b><span data-t="spent">Spent</span></div>
+      <div class="stat"><b id="gLeft">0</b><span data-t="left">Remaining</span></div>
+      <div class="stat"><b id="gTotal">0</b><span data-t="all">All 6 trees</span></div>
+    </div>
+    <div class="trees" id="treeBars"></div>
+    <div class="actions">
+      <button class="primary" id="copyBtn" type="button" data-t="copy">Copy summary for Discord</button>
+      <button id="resetBtn" type="button" data-t="reset">Reset this tree</button>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+
+  <section id="panel" style="display:flex;flex-direction:column;gap:12px"></section>
+
+  <p class="note" id="note"></p>
+</div>
+
+<script>
+(function stars(){
+  const c=document.getElementById("stars");if(!c||!c.getContext)return;
+  const x=c.getContext("2d");let pts=[];
+  function draw(){
+    const dpr=window.devicePixelRatio||1,w=innerWidth,h=innerHeight;
+    c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+    if(!pts.length){for(let i=0;i<260;i++)pts.push([Math.random(),Math.random(),Math.random()])}
+    pts.forEach(p=>{const r=p[2]<.9?.5+p[2]*.5:1.1+p[2]*.6;x.globalAlpha=.35+p[2]*.6;x.fillStyle="#fff";x.beginPath();x.arc(p[0]*w,p[1]*h,r,0,6.283);x.fill()});
+  }
+  draw();addEventListener("resize",draw);
+})();
+const I18N={
+en:{_n:"English",title:"Research Tracker",server:"Server",sub:"Set your current level on each research node. The tracker adds up the badges you've spent and shows what's left across Alliance Recognition, T10, Tactical Master and the three troop trainings.",pname:"Player name",weekly:"Badges you earn per week",weeklyPh:"e.g. 10000",etaNone:"Add weekly badges to see a finish estimate",etaDone:"All six trees done",eta:"≈ {n} weeks to finish everything at {w}/week",spent:"Spent",left:"Remaining",all:"All 6 trees",copy:"Copy summary for Discord",reset:"Reset this tree",resetAgain:"Tap again to reset {t}",resetDone:"{t} reset",copied:"Summary copied",copyFail:"Select and copy the text manually",meta:"{n} nodes · {l} levels · {b} badges",lab:"Lab",badgeTree:"Badge tree",t10troops:"T10 troops",exact:"Exact badges spent on {t} (optional)",exactPh:"Leave empty to use node levels",exactHelp:"When filled, this number replaces the node estimate for this tree.",max:"Max",note:"Node totals and level caps come from the {link} (verified Aug–Oct 2026). Per-level costs rise each level and aren't published, so a partly finished node is an estimate (marked ≈). Maxed nodes are exact. If you know your exact spend for a tree, enter it in the box under that tree. Your levels are saved in this browser only.",linkTxt:"lastz.gg calculators",home:"Home page",lang:"Language",dProgress:"Research progress",dTotal:"Total",dLeft:"badges left",dWeeks:"~{n} weeks at {w}/wk",player:"Player",lower:"Lower",raise:"Raise"},
+it:{_n:"Italiano",title:"Tracker Ricerca",server:"Server",sub:"Imposta il livello attuale di ogni nodo di ricerca. Il tracker somma i badge spesi e mostra quanti ne mancano per Alliance Recognition, T10, Tactical Master e i tre addestramenti delle truppe.",pname:"Nome giocatore",weekly:"Badge guadagnati a settimana",weeklyPh:"es. 10000",etaNone:"Aggiungi i badge settimanali per una stima di completamento",etaDone:"Tutti e sei gli alberi completati",eta:"≈ {n} settimane per completare tutto a {w}/settimana",spent:"Spesi",left:"Rimanenti",all:"Tutti i 6 alberi",copy:"Copia riepilogo per Discord",reset:"Azzera questo albero",resetAgain:"Tocca di nuovo per azzerare {t}",resetDone:"{t} azzerato",copied:"Riepilogo copiato",copyFail:"Seleziona e copia il testo a mano",meta:"{n} nodi · {l} livelli · {b} badge",lab:"Lab",badgeTree:"Albero badge",t10troops:"Truppe T10",exact:"Badge esatti spesi in {t} (facoltativo)",exactPh:"Lascia vuoto per usare i livelli dei nodi",exactHelp:"Se compilato, questo numero sostituisce la stima dei nodi per questo albero.",max:"Max",note:"Totali dei nodi e livelli massimi provengono dai {link} (verificati ago–ott 2026). Il costo per livello cresce a ogni livello e non è pubblicato, quindi un nodo completato in parte è una stima (segnata ≈). I nodi al massimo sono esatti. Se conosci la spesa esatta di un albero, inseriscila nel campo sotto l'albero. I livelli sono salvati solo in questo browser.",linkTxt:"calcolatori di lastz.gg",home:"Pagina iniziale",lang:"Lingua",dProgress:"Progresso ricerca",dTotal:"Totale",dLeft:"badge rimanenti",dWeeks:"~{n} settimane a {w}/sett.",player:"Giocatore",lower:"Diminuisci",raise:"Aumenta"},
+fr:{_n:"Français",title:"Suivi de recherche",server:"Serveur",sub:"Indiquez votre niveau actuel pour chaque nœud de recherche. L'outil additionne les badges dépensés et affiche ce qu'il reste pour Alliance Recognition, T10, Tactical Master et les trois entraînements de troupes.",pname:"Nom du joueur",weekly:"Badges gagnés par semaine",weeklyPh:"ex. 10000",etaNone:"Ajoutez vos badges hebdomadaires pour une estimation",etaDone:"Les six arbres sont terminés",eta:"≈ {n} semaines pour tout terminer à {w}/semaine",spent:"Dépensés",left:"Restants",all:"Les 6 arbres",copy:"Copier le résumé pour Discord",reset:"Réinitialiser cet arbre",resetAgain:"Touchez encore pour réinitialiser {t}",resetDone:"{t} réinitialisé",copied:"Résumé copié",copyFail:"Sélectionnez et copiez le texte manuellement",meta:"{n} nœuds · {l} niveaux · {b} badges",lab:"Labo",badgeTree:"Arbre à badges",t10troops:"Troupes T10",exact:"Badges exacts dépensés dans {t} (facultatif)",exactPh:"Laissez vide pour utiliser les niveaux",exactHelp:"Si rempli, ce nombre remplace l'estimation des nœuds pour cet arbre.",max:"Max",note:"Les totaux et niveaux maximum viennent des {link} (vérifiés août–oct. 2026). Le coût augmente à chaque niveau et n'est pas publié, donc un nœud partiellement terminé est une estimation (marquée ≈). Les nœuds au maximum sont exacts. Si vous connaissez votre dépense exacte pour un arbre, saisissez-la dans le champ sous cet arbre. Vos niveaux sont enregistrés dans ce navigateur uniquement.",linkTxt:"calculateurs lastz.gg",home:"Accueil",lang:"Langue",dProgress:"Progression de recherche",dTotal:"Total",dLeft:"badges restants",dWeeks:"~{n} semaines à {w}/sem.",player:"Joueur",lower:"Diminuer",raise:"Augmenter"},
+de:{_n:"Deutsch",title:"Forschungs-Tracker",server:"Server",sub:"Trage für jeden Forschungsknoten deine aktuelle Stufe ein. Der Tracker zählt die ausgegebenen Abzeichen zusammen und zeigt, was bei Alliance Recognition, T10, Tactical Master und den drei Truppentrainings noch fehlt.",pname:"Spielername",weekly:"Abzeichen pro Woche",weeklyPh:"z. B. 10000",etaNone:"Wöchentliche Abzeichen eintragen für eine Prognose",etaDone:"Alle sechs Bäume fertig",eta:"≈ {n} Wochen bis alles fertig ist bei {w}/Woche",spent:"Ausgegeben",left:"Verbleibend",all:"Alle 6 Bäume",copy:"Übersicht für Discord kopieren",reset:"Diesen Baum zurücksetzen",resetAgain:"Erneut tippen, um {t} zurückzusetzen",resetDone:"{t} zurückgesetzt",copied:"Übersicht kopiert",copyFail:"Text manuell markieren und kopieren",meta:"{n} Knoten · {l} Stufen · {b} Abzeichen",lab:"Labor",badgeTree:"Abzeichen-Baum",t10troops:"T10-Truppen",exact:"Genau ausgegebene Abzeichen für {t} (optional)",exactPh:"Leer lassen, um Knotenstufen zu verwenden",exactHelp:"Wenn ausgefüllt, ersetzt diese Zahl die Schätzung für diesen Baum.",max:"Max",note:"Knotensummen und Maximalstufen stammen aus den {link} (geprüft Aug.–Okt. 2026). Die Kosten steigen mit jeder Stufe und sind nicht veröffentlicht, daher ist ein teilweise fertiger Knoten eine Schätzung (mit ≈ markiert). Maximierte Knoten sind exakt. Wenn du deine genauen Ausgaben für einen Baum kennst, trage sie im Feld darunter ein. Deine Stufen werden nur in diesem Browser gespeichert.",linkTxt:"lastz.gg-Rechnern",home:"Startseite",lang:"Sprache",dProgress:"Forschungsfortschritt",dTotal:"Gesamt",dLeft:"Abzeichen übrig",dWeeks:"~{n} Wochen bei {w}/Wo.",player:"Spieler",lower:"Senken",raise:"Erhöhen"},
+es:{_n:"Español",title:"Seguimiento de investigación",server:"Servidor",sub:"Indica tu nivel actual en cada nodo de investigación. El seguimiento suma las insignias gastadas y muestra lo que falta en Alliance Recognition, T10, Tactical Master y los tres entrenamientos de tropas.",pname:"Nombre del jugador",weekly:"Insignias que ganas por semana",weeklyPh:"p. ej. 10000",etaNone:"Añade tus insignias semanales para ver una estimación",etaDone:"Los seis árboles completados",eta:"≈ {n} semanas para terminar todo a {w}/semana",spent:"Gastadas",left:"Restantes",all:"Los 6 árboles",copy:"Copiar resumen para Discord",reset:"Reiniciar este árbol",resetAgain:"Toca otra vez para reiniciar {t}",resetDone:"{t} reiniciado",copied:"Resumen copiado",copyFail:"Selecciona y copia el texto manualmente",meta:"{n} nodos · {l} niveles · {b} insignias",lab:"Lab",badgeTree:"Árbol de insignias",t10troops:"Tropas T10",exact:"Insignias exactas gastadas en {t} (opcional)",exactPh:"Déjalo vacío para usar los niveles",exactHelp:"Si lo rellenas, este número sustituye la estimación de este árbol.",max:"Máx",note:"Los totales y niveles máximos vienen de las {link} (verificados ago–oct 2026). El coste sube en cada nivel y no está publicado, así que un nodo a medias es una estimación (marcada con ≈). Los nodos al máximo son exactos. Si sabes tu gasto exacto en un árbol, escríbelo en la casilla debajo. Tus niveles se guardan solo en este navegador.",linkTxt:"calculadoras de lastz.gg",home:"Inicio",lang:"Idioma",dProgress:"Progreso de investigación",dTotal:"Total",dLeft:"insignias restantes",dWeeks:"~{n} semanas a {w}/sem.",player:"Jugador",lower:"Bajar",raise:"Subir"},
+pl:{_n:"Polski",title:"Śledzenie badań",server:"Serwer",sub:"Ustaw aktualny poziom każdego węzła badań. Narzędzie sumuje wydane odznaki i pokazuje, ile zostało w Alliance Recognition, T10, Tactical Master i trzech treningach wojsk.",pname:"Nazwa gracza",weekly:"Odznaki zdobywane tygodniowo",weeklyPh:"np. 10000",etaNone:"Dodaj tygodniowe odznaki, by zobaczyć prognozę",etaDone:"Wszystkie sześć drzew ukończone",eta:"≈ {n} tyg. do ukończenia wszystkiego przy {w}/tydz.",spent:"Wydane",left:"Pozostało",all:"Wszystkie 6 drzew",copy:"Kopiuj podsumowanie na Discord",reset:"Resetuj to drzewo",resetAgain:"Dotknij ponownie, by zresetować {t}",resetDone:"Zresetowano {t}",copied:"Skopiowano podsumowanie",copyFail:"Zaznacz i skopiuj tekst ręcznie",meta:"{n} węzłów · {l} poziomów · {b} odznak",lab:"Lab",badgeTree:"Drzewo odznak",t10troops:"Wojska T10",exact:"Dokładnie wydane odznaki na {t} (opcjonalnie)",exactPh:"Zostaw puste, by użyć poziomów",exactHelp:"Po wpisaniu ta liczba zastępuje szacunek dla tego drzewa.",max:"Maks",note:"Sumy węzłów i maksymalne poziomy pochodzą z {link} (zweryfikowane sie–paź 2026). Koszt rośnie z każdym poziomem i nie jest publikowany, więc częściowo ukończony węzeł to szacunek (oznaczony ≈). Węzły na maksimum są dokładne. Jeśli znasz dokładny wydatek na drzewo, wpisz go w polu pod nim. Poziomy zapisują się tylko w tej przeglądarce.",linkTxt:"kalkulatorów lastz.gg",home:"Strona główna",lang:"Język",dProgress:"Postęp badań",dTotal:"Razem",dLeft:"odznak zostało",dWeeks:"~{n} tyg. przy {w}/tydz.",player:"Gracz",lower:"Zmniejsz",raise:"Zwiększ"},
+tr:{_n:"Türkçe",title:"Araştırma Takibi",server:"Sunucu",sub:"Her araştırma düğümündeki mevcut seviyeni gir. Takip aracı harcadığın rozetleri toplar ve Alliance Recognition, T10, Tactical Master ile üç birlik eğitiminde kalanları gösterir.",pname:"Oyuncu adı",weekly:"Haftalık kazandığın rozet",weeklyPh:"ör. 10000",etaNone:"Tahmini bitiş için haftalık rozetini ekle",etaDone:"Altı ağacın hepsi tamam",eta:"Haftada {w} ile hepsini bitirmek ≈ {n} hafta",spent:"Harcanan",left:"Kalan",all:"6 ağacın tamamı",copy:"Discord için özeti kopyala",reset:"Bu ağacı sıfırla",resetAgain:"{t} ağacını sıfırlamak için tekrar dokun",resetDone:"{t} sıfırlandı",copied:"Özet kopyalandı",copyFail:"Metni elle seçip kopyala",meta:"{n} düğüm · {l} seviye · {b} rozet",lab:"Lab",badgeTree:"Rozet ağacı",t10troops:"T10 birlikleri",exact:"{t} için harcanan kesin rozet (isteğe bağlı)",exactPh:"Düğüm seviyelerini kullanmak için boş bırak",exactHelp:"Doldurulursa bu sayı, bu ağacın tahmininin yerine geçer.",max:"Maks",note:"Düğüm toplamları ve seviye sınırları {link} kaynaklıdır (Ağu–Eki 2026 doğrulandı). Seviye başı maliyet her seviyede artar ve yayınlanmamıştır; bu yüzden yarım kalan düğüm bir tahmindir (≈ ile işaretli). Maks seviyedeki düğümler kesindir. Bir ağaç için kesin harcamanı biliyorsan altındaki kutuya yaz. Seviyelerin yalnızca bu tarayıcıda kaydedilir.",linkTxt:"lastz.gg hesaplayıcılarından",home:"Ana sayfa",lang:"Dil",dProgress:"Araştırma ilerlemesi",dTotal:"Toplam",dLeft:"rozet kaldı",dWeeks:"haftada {w} ile ~{n} hafta",player:"Oyuncu",lower:"Azalt",raise:"Artır"},
+zh:{_n:"中文",title:"研究进度追踪",server:"服务器",sub:"填写每个研究节点的当前等级。工具会汇总已花费的徽章，并显示联盟认可、T10、战术大师和三种兵种训练还剩多少。",pname:"玩家名称",weekly:"每周获得的徽章",weeklyPh:"例如 10000",etaNone:"填写每周徽章以查看预计完成时间",etaDone:"六棵研究树全部完成",eta:"按每周 {w} 计算，约需 {n} 周全部完成",spent:"已花费",left:"剩余",all:"全部 6 棵树",copy:"复制 Discord 摘要",reset:"重置此树",resetAgain:"再次点击以重置 {t}",resetDone:"{t} 已重置",copied:"摘要已复制",copyFail:"请手动选择并复制文本",meta:"{n} 个节点 · {l} 级 · {b} 徽章",lab:"研究所",badgeTree:"徽章树",t10troops:"T10 部队",exact:"{t} 实际花费的徽章（选填）",exactPh:"留空则按节点等级计算",exactHelp:"填写后，此数字将替代该树的节点估算。",max:"满级",note:"节点总数和等级上限来自 {link}（2026 年 8–10 月核实）。每级花费逐级上升且未公开，因此未满级的节点为估算值（标记 ≈）。满级节点为精确值。如果你知道某棵树的实际花费，请填在该树下方的输入框。等级仅保存在本浏览器中。",linkTxt:"lastz.gg 计算器",home:"主页",lang:"语言",dProgress:"研究进度",dTotal:"总计",dLeft:"徽章剩余",dWeeks:"每周 {w}，约 {n} 周",player:"玩家",lower:"降低",raise:"提高"},
+ko:{_n:"한국어",title:"연구 진행 트래커",server:"서버",sub:"각 연구 노드의 현재 레벨을 입력하세요. 사용한 배지를 합산하고 Alliance Recognition, T10, Tactical Master, 세 가지 병종 훈련에 남은 양을 보여 줍니다.",pname:"플레이어 이름",weekly:"주간 획득 배지",weeklyPh:"예: 10000",etaNone:"주간 배지를 입력하면 완료 예상 시간이 표시됩니다",etaDone:"여섯 트리 모두 완료",eta:"주당 {w} 기준 전체 완료까지 약 {n}주",spent:"사용",left:"남음",all:"6개 트리 전체",copy:"Discord용 요약 복사",reset:"이 트리 초기화",resetAgain:"{t} 초기화하려면 한 번 더 누르세요",resetDone:"{t} 초기화됨",copied:"요약 복사됨",copyFail:"텍스트를 직접 선택해 복사하세요",meta:"노드 {n}개 · {l}레벨 · 배지 {b}",lab:"연구소",badgeTree:"배지 트리",t10troops:"T10 병력",exact:"{t}에 사용한 정확한 배지 (선택)",exactPh:"비워 두면 노드 레벨로 계산",exactHelp:"입력하면 이 트리의 노드 추정치 대신 이 숫자를 사용합니다.",max:"최대",note:"노드 총합과 최대 레벨은 {link}에서 가져왔습니다(2026년 8–10월 확인). 레벨별 비용은 레벨마다 오르고 공개되지 않아, 일부만 완료한 노드는 추정치입니다(≈ 표시). 최대 레벨 노드는 정확합니다. 트리의 정확한 사용량을 알면 그 트리 아래 칸에 입력하세요. 레벨은 이 브라우저에만 저장됩니다.",linkTxt:"lastz.gg 계산기",home:"홈",lang:"언어",dProgress:"연구 진행",dTotal:"합계",dLeft:"배지 남음",dWeeks:"주당 {w} 기준 약 {n}주",player:"플레이어",lower:"낮추기",raise:"올리기"},
+id:{_n:"Bahasa Indonesia",title:"Pelacak Riset",server:"Server",sub:"Atur level saat ini di setiap node riset. Pelacak menjumlahkan lencana yang sudah dipakai dan menunjukkan sisanya untuk Alliance Recognition, T10, Tactical Master, dan tiga pelatihan pasukan.",pname:"Nama pemain",weekly:"Lencana yang didapat per minggu",weeklyPh:"mis. 10000",etaNone:"Isi lencana mingguan untuk melihat perkiraan selesai",etaDone:"Keenam pohon selesai",eta:"≈ {n} minggu untuk menyelesaikan semua dengan {w}/minggu",spent:"Terpakai",left:"Sisa",all:"Semua 6 pohon",copy:"Salin ringkasan untuk Discord",reset:"Atur ulang pohon ini",resetAgain:"Ketuk lagi untuk mengatur ulang {t}",resetDone:"{t} diatur ulang",copied:"Ringkasan disalin",copyFail:"Pilih dan salin teks secara manual",meta:"{n} node · {l} level · {b} lencana",lab:"Lab",badgeTree:"Pohon lencana",t10troops:"Pasukan T10",exact:"Lencana pasti yang dipakai di {t} (opsional)",exactPh:"Kosongkan untuk memakai level node",exactHelp:"Jika diisi, angka ini menggantikan perkiraan node untuk pohon ini.",max:"Maks",note:"Total node dan batas level diambil dari {link} (diverifikasi Agu–Okt 2026). Biaya per level naik setiap level dan tidak dipublikasikan, jadi node yang belum penuh adalah perkiraan (ditandai ≈). Node yang sudah maks akurat. Jika kamu tahu pengeluaran pasti untuk sebuah pohon, isi di kotak di bawahnya. Level hanya tersimpan di browser ini.",linkTxt:"kalkulator lastz.gg",home:"Beranda",lang:"Bahasa",dProgress:"Progres riset",dTotal:"Total",dLeft:"lencana tersisa",dWeeks:"~{n} minggu dengan {w}/mgg",player:"Pemain",lower:"Turunkan",raise:"Naikkan"},
+ar:{_n:"العربية",title:"متتبع الأبحاث",server:"الخادم",sub:"حدّد مستواك الحالي في كل عقدة بحث. يجمع المتتبع الشارات التي أنفقتها ويعرض المتبقي في Alliance Recognition وT10 وTactical Master وتدريبات القوات الثلاثة.",pname:"اسم اللاعب",weekly:"الشارات التي تكسبها أسبوعيًا",weeklyPh:"مثال: 10000",etaNone:"أضف شاراتك الأسبوعية لرؤية موعد الانتهاء المتوقع",etaDone:"اكتملت الأشجار الست",eta:"≈ {n} أسبوعًا لإنهاء الكل بمعدل {w} أسبوعيًا",spent:"المُنفق",left:"المتبقي",all:"الأشجار الست",copy:"نسخ الملخص لـ Discord",reset:"إعادة ضبط هذه الشجرة",resetAgain:"اضغط مرة أخرى لإعادة ضبط {t}",resetDone:"تمت إعادة ضبط {t}",copied:"تم نسخ الملخص",copyFail:"حدّد النص وانسخه يدويًا",meta:"{n} عقدة · {l} مستوى · {b} شارة",lab:"المختبر",badgeTree:"شجرة الشارات",t10troops:"قوات T10",exact:"الشارات المنفقة فعليًا في {t} (اختياري)",exactPh:"اتركه فارغًا لاستخدام مستويات العقد",exactHelp:"عند تعبئته، يحل هذا الرقم محل تقدير العقد لهذه الشجرة.",max:"أقصى",note:"مجاميع العقد والحد الأقصى للمستويات مأخوذة من {link} (تم التحقق أغسطس–أكتوبر 2026). تكلفة كل مستوى ترتفع ولم تُنشر، لذا فالعقدة غير المكتملة تقدير (مُعلَّمة بـ ≈). العقد المكتملة دقيقة. إذا كنت تعرف إنفاقك الفعلي لشجرة، أدخله في الخانة أسفلها. تُحفظ مستوياتك في هذا المتصفح فقط.",linkTxt:"حاسبات lastz.gg",home:"الصفحة الرئيسية",lang:"اللغة",dProgress:"تقدّم الأبحاث",dTotal:"الإجمالي",dLeft:"شارة متبقية",dWeeks:"~{n} أسبوعًا بمعدل {w} أسبوعيًا",player:"لاعب",lower:"خفض",raise:"رفع"}
+};
+
+const LKEY="cosmos-lang";
+let lang="en";
+lang=(function(){
+  try{const q=new URLSearchParams(location.search).get("lang");if(q&&I18N[q])return q}catch(e){}
+  try{const v=JSON.parse(localStorage.getItem(LKEY)||"null");if(v&&I18N[v])return v}catch(e){}
+  for(const n of(navigator.languages||[navigator.language||"en"])){const c=String(n).toLowerCase().slice(0,2);if(c==="in")return"id";if(I18N[c])return c}
+  return"en";})();
+function T(k,v){let s=(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const TROOP = (a,b,c)=>[
+  ["Combat Policy",10,22860],["Interceptions",10,22860],
+  [a+" (I)",10,91420],[b+" (I)",10,91420],[c+" (I)",15,137160],
+  ["Joint Operation",10,22860],["Mobile Defense",10,22860],
+  ["Field Training",10,114300],["Camo Coating",10,114300],
+  [a+" (II)",20,228590],[b+" (II)",20,228590],[c+" (II)",20,342850]];
+const TREES = [
+ {id:"ar",name:"Alliance Rec.",full:"Alliance Recognition",gate:()=>T("badgeTree"),nodes:[
+  ["Collect Wood",10,4120],["Zent Gatherer",10,4120],["Premium Rewards",1,1200],["Event Expert",20,18210],
+  ["Augmented Engine",10,8030],["Transport Capacity Up",10,8030],["Production Line Expansion",10,8030],["Fast Production",10,8030],
+  ["Super Rewards",1,4100],["Incentive Gathering",10,14250],["Incentive Modified Vehicle",10,14250],["Incentive Development",10,14250],
+  ["Incentive Equipment",10,14250],["Incentive Creeps",10,14250],["Incentive Training",10,14250],
+  ["Incentive Recruiting",10,22100],["Incentive Killing",10,22100],["Event King",20,142700],["One More",1,20500]]},
+ {id:"t10",name:"T10 (UST)",full:"Unit Special Training",gate:()=>T("t10troops"),nodes:[
+  ["Fire Up",10,21350],["Armor Upgrade",10,21350],["Fast Production",10,26700],
+  ["Mobility Enhancement",10,36200],["Melee Combat",10,36200],["Weapon Upgrading",10,36200],
+  ["Stronger Armor",10,36200],["Shield Upgrade",10,36200],["Camo Coating",10,36200],
+  ["Propulsion",10,39800],["Fast Production II",10,39800],["Fire Up II",10,58200],
+  ["Armor Upgrade II",10,58200],["Demolition Crew",5,32600],
+  ["Mobility Enhancement II",15,116500],["Melee Combat II",15,116500],["Weapon Upgrade II",15,116500],
+  ["Stronger Armor II",15,116500],["Shield Upgrade II",15,116500],["Camo Coating II",15,116500],
+  ["Recharge Shield",20,219000],["Unit Special Training",1,54900]]},
+ {id:"tm",name:"Tactical Master",full:"Tactical Master",gate:()=>T("lab")+" 31",nodes:[
+  ["Fire Up",10,33810],["Armor Upgrade",10,33810],
+  ["Rose Bloom (I)",20,101440],["Morning Star (I)",20,101440],["Light of Order (I)",20,101440],
+  ["Rose Barrier (I)",20,101440],["Dawn's Light (I)",20,101440],["Shield of Order (I)",20,101440],
+  ["Rapid Casualty Care",10,67610],["Joint Operation (I)",10,67610],["Combat Policy (I)",10,67610],
+  ["Field Training (I)",10,67610],["Mobile Defense (I)",10,67610],["Interceptions (I)",10,67610],
+  ["Camo Coating (I)",10,67610],["Recharge Shield (I)",10,118320],
+  ["Rose Bloom (II)",20,304260],["Morning Star (II)",20,304260],["Light of Order (II)",20,304260],
+  ["Rose Barrier (II)",20,304260],["Dawn's Light (II)",20,304260],["Shield of Order (II)",20,304260],
+  ["Propulsion",5,84510],["Destruction Crew",5,84510],
+  ["Joint Operation (II)",10,202830],["Combat Policy (II)",10,202830],["Field Training (II)",10,202830],
+  ["Mobile Defense (II)",10,202830],["Interceptions (II)",10,202830],["Camo Coating (II)",10,202830],
+  ["Recharge Shield (II)",20,507060],["Crippling Strike",20,507060],["Bulwark",20,507060]]},
+ {id:"rider",name:"Rider",full:"Rider Training",gate:()=>T("lab")+" 25",nodes:TROOP("Mobility Enhancement","Stronger Armor","Hybrid Armor")},
+ {id:"assault",name:"Assaulter",full:"Assaulter Training",gate:()=>T("lab")+" 25",nodes:TROOP("Melee Combat","Shield Upgrade","Alloy Shield")},
+ {id:"shooter",name:"Shooter",full:"Shooter Training",gate:()=>T("lab")+" 25",nodes:TROOP("Weapon Upgrading","Tactical Cover","Alert Formation")}
+];
+TREES.forEach(t=>{t.total=t.nodes.reduce((s,n)=>s+n[2],0);t.levels=t.nodes.reduce((s,n)=>s+n[1],0)});
+const GRAND = TREES.reduce((s,t)=>s+t.total,0);
+
+// Estimated cost of first `lv` levels: per-level cost assumed to grow linearly (level i weighted by i).
+function spentFor(node,lv){const [,max,total]=node; if(lv<=0)return 0; if(lv>=max)return total;
+  return Math.round(total*(lv*(lv+1))/(max*(max+1)));}
+
+const KEY="cosmos-research-v1";
+let state={levels:{},exact:{},name:"",weekly:"",tab:"ar"};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s) state=Object.assign(state,s);}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+const lvOf=(t,i)=>((state.levels[t.id]||[])[i])||0;
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const short=n=>n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?Math.round(n/1e3)+"K":String(n);
+
+function treeSpent(t){
+  const ex=state.exact[t.id];
+  if(ex!==undefined&&ex!==""&&!isNaN(+ex)) return {v:Math.min(+ex,t.total),est:false,exact:true};
+  let v=0,est=false;
+  t.nodes.forEach((n,i)=>{const l=lvOf(t,i); v+=spentFor(n,l); if(l>0&&l<n[1])est=true;});
+  return {v,est,exact:false};
+}
+
+const $=id=>document.getElementById(id);
+
+function renderTabs(){
+  $("tabs").innerHTML=TREES.map(t=>`<button class="tab" role="tab" type="button" data-id="${t.id}" aria-selected="${t.id===state.tab}">${t.name}</button>`).join("");
+}
+function renderPanel(){
+  const t=TREES.find(x=>x.id===state.tab);
+  const rows=t.nodes.map((n,i)=>{const l=lvOf(t,i),sp=spentFor(n,l),pc=l/n[1]*100;
+    return `<div class="node${l>=n[1]?" max":""}" data-i="${i}">
+      <div><div class="nm">${n[0]}</div><div class="cost num" id="c${i}">${l>0&&l<n[1]?"≈":""}${fmt(sp)} / ${fmt(n[2])}</div></div>
+      <div class="step">
+        <button type="button" data-act="dec" aria-label="${T("lower")} ${n[0]}">−</button>
+        <input type="number" inputmode="numeric" id="lv-${t.id}-${i}" min="0" max="${n[1]}" value="${l}" aria-label="${n[0]} level">
+        <span class="of">/${n[1]}</span>
+        <button type="button" data-act="inc" aria-label="${T("raise")} ${n[0]}">+</button>
+        <button type="button" class="mx" data-act="max">${T("max")}</button>
+      </div>
+      <div class="bar${l>=n[1]?" done":""}"><i style="width:${pc}%"></i></div>
+    </div>`}).join("");
+  const ex=state.exact[t.id]??"";
+  $("panel").innerHTML=`
+    <div class="treehead"><h2>${t.full}</h2><span class="meta num">${T("meta",{n:t.nodes.length,l:t.levels,b:fmt(t.total)})} · ${t.gate()}</span></div>
+    <div class="nodes" id="nodes">${rows}</div>
+    <div class="exact">
+      <label class="f" for="exact-${t.id}">${T("exact",{t:t.full})}
+        <input type="number" id="exact-${t.id}" min="0" max="${t.total}" value="${ex}" placeholder="${esc(T("exactPh"))}"></label>
+      <p>${T("exactHelp")}</p>
+    </div>`;
+}
+function renderSummary(){
+  let spent=0;
+  $("treeBars").innerHTML=TREES.map(t=>{const s=treeSpent(t);spent+=s.v;const p=s.v/t.total*100;
+    return `<div class="treerow"><span>${t.name}</span><span class="num">${s.est?"≈":""}${short(s.v)} / ${short(t.total)} · ${p.toFixed(1)}%</span><div class="bar${p>=100?" done":""}"><i style="width:${p}%"></i></div></div>`}).join("");
+  const left=GRAND-spent,p=spent/GRAND*100;
+  $("gPct").textContent=p.toFixed(1)+"%";
+  $("gBar").firstElementChild.style.width=p+"%";
+  $("gSpent").textContent=fmt(spent);$("gLeft").textContent=fmt(left);$("gTotal").textContent=fmt(GRAND);
+  const w=+state.weekly;
+  $("gEta").textContent=w>0?(left<=0?T("etaDone"):T("eta",{n:Math.ceil(left/w),w:fmt(w)})):T("etaNone");
+}
+function setLevel(i,l){
+  const t=TREES.find(x=>x.id===state.tab),n=t.nodes[i];
+  l=Math.max(0,Math.min(n[1],Math.round(+l||0)));
+  (state.levels[t.id]=state.levels[t.id]||[])[i]=l;
+  save();
+  const row=document.querySelector(`.node[data-i="${i}"]`);
+  row.classList.toggle("max",l>=n[1]);
+  row.querySelector("input").value=l;
+  row.querySelector(".cost").textContent=`${l>0&&l<n[1]?"≈":""}${fmt(spentFor(n,l))} / ${fmt(n[2])}`;
+  const bar=row.querySelector(".bar");bar.classList.toggle("done",l>=n[1]);bar.firstElementChild.style.width=(l/n[1]*100)+"%";
+  renderSummary();
+}
+
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.tab=b.dataset.id;save();renderTabs();renderPanel();});
+$("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;
+  const i=+b.closest(".node").dataset.i,t=TREES.find(x=>x.id===state.tab),cur=lvOf(t,i);
+  setLevel(i,b.dataset.act==="inc"?cur+1:b.dataset.act==="dec"?cur-1:t.nodes[i][1]);});
+$("panel").addEventListener("change",e=>{const inp=e.target;
+  if(inp.id.startsWith("lv-"))setLevel(+inp.closest(".node").dataset.i,inp.value);
+  else if(inp.id.startsWith("exact-")){state.exact[state.tab]=inp.value;save();renderSummary();}});
+$("panel").addEventListener("input",e=>{if(e.target.id.startsWith("exact-")){state.exact[state.tab]=e.target.value;save();renderSummary();}});
+$("pname").value=state.name;$("weekly").value=state.weekly;
+$("pname").addEventListener("input",e=>{state.name=e.target.value;save();});
+$("weekly").addEventListener("input",e=>{state.weekly=e.target.value;save();renderSummary();});
+
+function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1800);}
+let armed=false;
+$("resetBtn").addEventListener("click",e=>{const t=TREES.find(x=>x.id===state.tab);
+  if(!armed){armed=true;e.target.textContent=T("resetAgain",{t:t.name});setTimeout(()=>{armed=false;e.target.textContent=T("reset")},3000);return;}
+  armed=false;e.target.textContent=T("reset");state.levels[t.id]=[];delete state.exact[t.id];save();renderPanel();renderSummary();toast(T("resetDone",{t:t.name}));});
+$("copyBtn").addEventListener("click",()=>{
+  let spent=0;const lines=TREES.map(t=>{const s=treeSpent(t);spent+=s.v;return `• ${t.name}: ${(s.v/t.total*100).toFixed(1)}% (${s.est?"~":""}${fmt(s.v)} / ${fmt(t.total)})`});
+  const w=+state.weekly,left=GRAND-spent;
+  const txt=`**${state.name||T("player")}** – ${T("dProgress")}\n${lines.join("\n")}\n${T("dTotal")}: ${(spent/GRAND*100).toFixed(1)}% · ${fmt(left)} ${T("dLeft")}`+(w>0?` · ${T("dWeeks",{n:Math.ceil(left/w),w:fmt(w)})}`:"");
+  const done=()=>toast(T("copied"));
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt));}else fallback(txt);
+});
+function fallback(txt){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");toast(T("copied"))}catch(e){toast(T("copyFail"))}ta.remove();}
+
+function applyLang(){
+  const d=I18N[lang]||I18N.en;
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=T(el.dataset.t)});
+  $("weekly").placeholder=T("weeklyPh");
+  $("homeBtn").setAttribute("aria-label",T("home"));$("homeBtn").title=T("home");
+  $("langSel").setAttribute("aria-label",T("lang"));
+  $("note").innerHTML=esc(T("note")).replace("{link}",'<a href="https://lastz.gg/calculators" target="_blank" rel="noopener">'+esc(T("linkTxt"))+'</a>');
+  armed=false;
+  renderTabs();renderPanel();renderSummary();
+}
+$("langSel").innerHTML=Object.keys(I18N).map(k=>`<option value="${k}">${I18N[k]._n}</option>`).join("");
+$("langSel").value=lang;
+$("langSel").addEventListener("change",e=>{lang=e.target.value;try{localStorage.setItem(LKEY,JSON.stringify(lang))}catch(x){}applyLang();});
+applyLang();
+</script>
+</body>
+</html>
