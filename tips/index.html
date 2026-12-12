@@ -15,8 +15,8 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#000;--panel:#101820;--tile:#172029;--line:rgba(155,212,240,.22);
-  --fg:#fff;--muted:#9aa6bd;--dim:#5d6884;--blue:#9bd4f0;--lav:#d4e7f5;--ok:#5ccf8f;--warn:#e2b25c;
+  --bg:#000;--panel:#0c1020;--tile:#121829;--line:rgba(159,216,240,.22);
+  --fg:#fff;--muted:#9aa6bd;--dim:#5d6884;--blue:#9fd8f0;--lav:#c9a4f0;--ok:#5ccf8f;--warn:#e2b25c;
   --display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
   --mono:"Share Tech Mono",ui-monospace,Menlo,monospace;
   --body:"Inter",system-ui,-apple-system,sans-serif;
@@ -27,7 +27,7 @@ html{overflow-x:hidden;scroll-padding-top:80px}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;margin:0}
 a{color:inherit}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#000}
-body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(155,212,240,.035) 0 1px,transparent 1px 3px)}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(159,216,240,.035) 0 1px,transparent 1px 3px)}
 .glow{position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(90px);opacity:.2}
 .glow.a{width:520px;height:520px;background:var(--lav);top:-180px;right:-160px}
 .glow.b{width:440px;height:440px;background:var(--blue);bottom:-240px;left:-200px;opacity:.1}
@@ -37,7 +37,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:10px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.08em;text-decoration:none}
 .brand b{color:var(--blue)}
-.brand img{height:42px;width:auto;filter:drop-shadow(0 0 8px rgba(212,231,245,.4))}
+.brand img{height:42px;width:auto;filter:drop-shadow(0 0 8px rgba(201,164,240,.4))}
 .brand small{display:block;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.14em;color:var(--muted)}
 .back{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:8px 12px;border:1px solid var(--line);white-space:nowrap}
 .back:hover{color:var(--blue)}
@@ -50,7 +50,7 @@ h2{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-sp
 h2 span{color:var(--blue)}
 .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .sh p{color:var(--muted);margin:0;max-width:46ch;font-size:14px}
-.frame{position:relative;background:linear-gradient(180deg,rgba(23,32,41,.88),rgba(16,24,32,.88));border:1px solid var(--line)}
+.frame{position:relative;background:linear-gradient(180deg,rgba(18,24,41,.88),rgba(12,16,32,.88));border:1px solid var(--line)}
 .frame::before,.frame::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--blue);pointer-events:none}
 .frame::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
 .frame::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
@@ -58,9 +58,9 @@ h2 span{color:var(--blue)}
 .chip i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:pulse 2.4s ease-in-out infinite}
 .chip.warn{color:var(--warn)}
 @keyframes pulse{50%{opacity:.35}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:11px 16px;border:1px solid var(--line);color:var(--fg);background:rgba(16,24,32,.8);cursor:pointer;
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:11px 16px;border:1px solid var(--line);color:var(--fg);background:rgba(12,16,32,.8);cursor:pointer;
   clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
-.btn.pri{background:linear-gradient(100deg,rgba(155,212,240,.18),rgba(212,231,245,.18));border-color:var(--blue);color:#fff}
+.btn.pri{background:linear-gradient(100deg,rgba(159,216,240,.18),rgba(201,164,240,.18));border-color:var(--blue);color:#fff}
 .btn:hover{border-color:var(--lav)}
 .btn svg{width:16px;height:16px}
 button:focus-visible,a:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
@@ -114,14 +114,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--lav);outline-offset
 .cat svg{width:18px;height:18px}
 #tTitle{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.02em}
 #tBody{margin:0;font-size:16.5px;max-width:62ch}
-.why{margin:0;padding:12px 14px;border-left:2px solid var(--lav);background:rgba(212,231,245,.07);color:var(--muted);font-size:14.5px}
+.why{margin:0;padding:12px 14px;border-left:2px solid var(--lav);background:rgba(201,164,240,.07);color:var(--muted);font-size:14.5px}
 .why b{color:var(--fg);font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
 .src{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.04em}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .ring{position:relative;width:min(200px,52vw);aspect-ratio:1;display:grid;place-items:center}
 .ring svg.r{position:absolute;inset:0;width:100%;height:100%;animation:spin 40s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.ring .ci{width:44%;height:44%;color:var(--blue);filter:drop-shadow(0 0 14px rgba(155,212,240,.45))}
+.ring .ci{width:44%;height:44%;color:var(--blue);filter:drop-shadow(0 0 14px rgba(159,216,240,.45))}
 .ring .no{position:absolute;bottom:16%;font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--muted)}
 .count{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--muted)}
 .count b{display:block;font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.08em;color:var(--blue)}
@@ -143,7 +143,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--lav);outline-offset
       </div>
       <div class="hr">
         <div class="ring">
-          <svg class="r" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#9bd4f0"/><stop offset="1" stop-color="#d4e7f5"/></linearGradient></defs><circle cx="100" cy="100" r="92" fill="none" stroke="url(#lg)" stroke-width="1.5" stroke-dasharray="3 6" opacity=".8"/><circle cx="100" cy="100" r="78" fill="rgba(155,212,240,.04)" stroke="rgba(155,212,240,.35)"/><path d="M100 4v10M100 186v10M4 100h10M186 100h10" stroke="#9bd4f0" stroke-width="2"/></svg>
+          <svg class="r" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#9fd8f0"/><stop offset="1" stop-color="#c9a4f0"/></linearGradient></defs><circle cx="100" cy="100" r="92" fill="none" stroke="url(#lg)" stroke-width="1.5" stroke-dasharray="3 6" opacity=".8"/><circle cx="100" cy="100" r="78" fill="rgba(159,216,240,.04)" stroke="rgba(159,216,240,.35)"/><path d="M100 4v10M100 186v10M4 100h10M186 100h10" stroke="#9fd8f0" stroke-width="2"/></svg>
           <svg class="ci" id="bigIco" aria-hidden="true"><use href="#c-Attacking"/></svg>
           <span class="no" id="tNo">TIP 01 / 35</span>
         </div>
@@ -153,9 +153,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--lav);outline-offset
 
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.filters button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:rgba(16,24,32,.75);border:1px solid var(--line);cursor:pointer}
+.filters button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:rgba(12,16,32,.75);border:1px solid var(--line);cursor:pointer}
 .filters button svg{width:16px;height:16px;color:var(--blue)}
-.filters button[aria-pressed=true]{color:var(--fg);border-color:var(--blue);background:rgba(155,212,240,.1)}
+.filters button[aria-pressed=true]{color:var(--fg);border-color:var(--blue);background:rgba(159,216,240,.1)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
 .cell{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px;cursor:pointer;color:var(--fg);font:inherit;width:100%;transition:border-color .2s,transform .2s}
 .cell:hover{border-color:var(--lav);transform:translateY(-2px)}
@@ -237,19 +237,19 @@ function nebula(w,h,seed,cut,gain){const c=document.createElement("canvas");c.wi
     d[k+3]=Math.min(255,(a+fil*.35*a*3)*255)}
   x.putImageData(im,0,0);return c}
 function galaxy(){const S=420,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),R=rng(42),h=S/2;
-  const g=x.createRadialGradient(h,h,0,h,h,h);g.addColorStop(0,"rgba(255,240,255,.95)");g.addColorStop(.07,"rgba(219,240,255,.6)");g.addColorStop(.3,"rgba(176,216,245,.18)");g.addColorStop(1,"rgba(108,140,163,0)");
+  const g=x.createRadialGradient(h,h,0,h,h,h);g.addColorStop(0,"rgba(255,240,255,.95)");g.addColorStop(.07,"rgba(220,170,255,.6)");g.addColorStop(.3,"rgba(140,80,240,.18)");g.addColorStop(1,"rgba(60,30,160,0)");
   x.fillStyle=g;x.fillRect(0,0,S,S);x.globalCompositeOperation="lighter";
   for(let i=0;i<3200;i++){const arm=i%2,r=Math.pow(R(),.75)*h*.95,th=arm*Math.PI+r*.032+(R()-.5)*(.5+r/h*.4);
     const px=h+Math.cos(th)*r,py=h+Math.sin(th)*r,t=r/h,sz=R()*1.6+.3;
-    x.fillStyle=`rgba(${200-t*70|0},${228-t*60|0},255,${(1-t)*.8*R()+.08})`;x.beginPath();x.arc(px,py,sz,0,6.283);x.fill()}
-  for(let i=0;i<70;i++){const arm=i%2,r=R()*h*.85,th=arm*Math.PI+r*.032;x.fillStyle="rgba(198,231,255,.1)";x.beginPath();x.arc(h+Math.cos(th)*r,h+Math.sin(th)*r,10+R()*18,0,6.283);x.fill()}
+    x.fillStyle=`rgba(${215-t*80|0},${165-t*90|0},255,${(1-t)*.8*R()+.08})`;x.beginPath();x.arc(px,py,sz,0,6.283);x.fill()}
+  for(let i=0;i<70;i++){const arm=i%2,r=R()*h*.85,th=arm*Math.PI+r*.032;x.fillStyle="rgba(190,120,255,.1)";x.beginPath();x.arc(h+Math.cos(th)*r,h+Math.sin(th)*r,10+R()*18,0,6.283);x.fill()}
   return c}
 (()=>{const c=document.getElementById("stars");if(!c)return;const x=c.getContext("2d");let W,H,s=[],fl=[];
  const nebA=nebula(420,260,11,.47,1.05),nebB=nebula(300,200,29,.52,.9),gal=galaxy();
  function size(){const dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
-  const R=rng(5),n=Math.round(W*H/2400);s=Array.from({length:n},()=>({x:R()*W,y:R()*H,r:R()*1.3+.2,a:R()*.7+.2,sp:R()*.02+.004,p:R()*6.28,c:R()<.15?"#e6f5ff":R()<.3?"#cdeeff":"#fff"}));
-  fl=Array.from({length:Math.max(5,Math.round(W*H/170000))},()=>({x:R()*W,y:R()*H,r:6+R()*10,p:R()*6.28,sp:.0006+R()*.0008,c:R()<.5?"212,231,245":"155,212,240"}));}
- function draw(tm){x.globalCompositeOperation="source-over";x.globalAlpha=1;x.fillStyle="#06090a";x.fillRect(0,0,W,H);
+  const R=rng(5),n=Math.round(W*H/2400);s=Array.from({length:n},()=>({x:R()*W,y:R()*H,r:R()*1.3+.2,a:R()*.7+.2,sp:R()*.02+.004,p:R()*6.28,c:R()<.15?"#d9c4ff":R()<.3?"#cfe9ff":"#fff"}));
+  fl=Array.from({length:Math.max(5,Math.round(W*H/170000))},()=>({x:R()*W,y:R()*H,r:6+R()*10,p:R()*6.28,sp:.0006+R()*.0008,c:R()<.5?"201,164,240":"159,216,240"}));}
+ function draw(tm){x.globalCompositeOperation="source-over";x.globalAlpha=1;x.fillStyle="#02010a";x.fillRect(0,0,W,H);
   // nebula layers drift and breathe
   x.globalCompositeOperation="screen";const big=Math.max(W,H)*1.25;
   x.globalAlpha=.55+.08*Math.sin(tm*.00025);x.drawImage(nebA,-big*.08+Math.sin(tm*.00004)*40,-big*.1+Math.cos(tm*.00003)*30,big*1.15,big*1.15*260/420);
