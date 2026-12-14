@@ -1,15 +1,25 @@
 {
   "current": {
-    "week_start": "2026-12-07",
-    "week_end": "2026-12-13",
-    "number": 4,
-    "buff": "Allied Assist +120s",
-    "duration": "24 hours",
+    "week_start": "2026-12-14",
+    "week_end": "2026-12-20",
+    "number": 8,
+    "buff": "+20% Construction Speed",
+    "duration": "2 hours",
     "source": "lastz.gg",
     "source_url": "https://lastz.gg/guides/lucky-rose",
-    "updated_at": "2026-12-12T16:51:43Z"
+    "updated_at": "2026-12-14T03:42:20Z"
   },
   "history": [
+    {
+      "week_start": "2026-12-14",
+      "week_end": "2026-12-20",
+      "number": 8,
+      "buff": "+20% Construction Speed",
+      "duration": "2 hours",
+      "source": "lastz.gg",
+      "source_url": "https://lastz.gg/guides/lucky-rose",
+      "updated_at": "2026-12-14T03:42:20Z"
+    },
     {
       "week_start": "2026-12-07",
       "week_end": "2026-12-13",
