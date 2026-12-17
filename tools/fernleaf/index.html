@@ -148,7 +148,7 @@ ol li.fin span{color:var(--lav);font-weight:600}
         <button class="btn" id="notBtn" type="button"><svg><use href="#i-bell"/></svg>Alert on this device</button>
         <button class="btn" id="copyBtn" type="button"><svg><use href="#i-copy"/></svg>Copy for Discord</button>
       </div>
-      <p class="note" id="notNote">Add reminder saves a calendar event with an alarm at the ready time. It works on iPhone and Android, even with this page closed.</p>
+      <p class="note" id="notNote">Add reminder saves a calendar event with an alarm at the ready time. It works on iPhone and Android, even with this page closed. On iPhone, tap the downloaded file, then Add to Calendar.</p>
     </section>
 
     <div class="cols">
@@ -240,6 +240,7 @@ $('notBtn').addEventListener('click',async()=>{if(!readyAt)return;
 $('copyBtn').addEventListener('click',async()=>{const txt=`🌿 **Fernleaf** ${fmt(n('cur'))} / ${fmt(n('tgt'))} · +${fmt(n('rate'))}/h\n⏱️ Ready in **${$('rDur').textContent}**${readyAt?' (<t:'+Math.floor(readyAt/1000)+':t>)':''}`;
   try{await navigator.clipboard.writeText(txt);toast('Copied for Discord')}catch(e){toast('Copy blocked by browser')}});
 try{const s=JSON.parse(localStorage.getItem('cosmosFernCalc')||'null');if(s)ids.forEach(i=>{if(s[i])$(i).value=s[i]})}catch(e){}
+if(!('Notification' in window)){$('notBtn').hidden=true}
 ids.forEach(i=>$(i).addEventListener('input',calc));
 setInterval(calc,60000);calc();
 }
