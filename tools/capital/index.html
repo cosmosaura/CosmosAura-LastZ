@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Capital battle planner</title>
+<meta name="description" content="An interactive hex-grid planner for a mobile strategy game's capital battle. Players tap spots around a central capital and three turrets, mark no-port zones, split the map into alliance areas, and place members, rank them by arena power and availability, group them into squads with attack arrows, and copy or export the finished plan. Dark war-room look with mud and grass hex tiles, like a battle map or seating chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14110d;--pan:#1e1a15;--pan2:#27221b;--ink:#f3ede2;--mute:#a99f8f;--line:#3a3229;--gold:#f0b43c;--mud:#a8875c;--grass:#86c49c;--hd:'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--pan2);border-radius:9px;min-height:40px;padding:0 12px;font-family:var(--hd);font-weight:600;font-size:16px;letter-spacing:.2px}
+button:hover{border-color:#5a4e3f}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button.pri{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+input,select,textarea{background:#15120e;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 9px;font-size:16px;width:100%}
+textarea{min-height:110px;resize:vertical;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--pan)}
+header h1{font:700 22px/1.05 var(--hd);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .stat{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .tt{display:flex;flex-direction:column;min-width:0}
+header .brand{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+header .bn{font:700 11px/1 var(--hd);letter-spacing:3px;background:linear-gradient(90deg,#e9fbff,#8fe3ff 55%,#c9d3df);-webkit-background-clip:text;background-clip:text;color:transparent}
+#menu{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:#191510;overflow-x:auto}
+#menu button{min-height:36px;font-size:15px;flex:none;white-space:nowrap}
+#menu button span{color:var(--gold)}
+#menu .srv{display:flex;align-items:center;gap:6px;font:600 15px var(--hd);color:var(--mute);flex:none}
+#menu .srv input{width:74px;min-height:36px;padding:4px 8px;font:700 17px var(--hd);color:#8fe3ff;text-align:center}
+#menu #bPanel{margin-left:auto}
+#menu #mMe{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font:600 14px var(--hd);flex:none}
+.sync{flex:none;font:600 13px var(--hd);padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.sync.live{color:#7ff0b0;border-color:#2c6b4a}.sync.busy{color:var(--gold);border-color:#6b5420}.sync.ro{color:#f0a090;border-color:#6b3a2c}
+#shareBar{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#13283a;border-bottom:1px solid #24506e;font-size:14px}
+#shareBar.on{display:flex}#shareBar button{min-height:36px}
+@media(max-width:480px){#menu{gap:5px;padding:6px 8px}#menu .srv span{display:none}#menu .srv input{width:66px}#menu button{padding:0 9px;font-size:14px}}
+.arow{display:grid;grid-template-columns:40px minmax(0,1fr) auto 40px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #2c261f}
+.arow .sw{min-height:40px;border:0;border-radius:9px}
+.arow b{font:700 15px var(--hd);color:var(--mute);white-space:nowrap}
+.arow .code{grid-column:2/-1;font:700 15px var(--hd);color:#8fe3ff;letter-spacing:1px;display:flex;align-items:center;gap:8px}.arow .code button{min-height:32px;font-size:13px}
+.addA{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:6px;margin-top:10px}
+.addA i{border-radius:9px;min-height:40px}
+header .tools{display:flex;gap:6px}
+header .tools button{min-width:40px;padding:0 10px}
+@media(max-width:560px){header .hide-s{display:none}}
+</style>
+<header>
+  <div class="brand"><img src="data:image/webp;base64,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" width="38" height="42" alt="CØSMØS AURA logo" style="flex:none">
+    <div class="tt"><div class="bn">CØSMØS AURA</div><h1 id="ttl">Capital battle plan</h1></div></div>
+  <div class="tools">
+    <button id="bHD" class="pri" title="Download the plan as an HD image">HD image</button>
+    <button id="bUndo" class="hide-s" title="Undo">Undo</button>
+    <button id="bOut" class="hide-s" title="Zoom out">−</button>
+    <button id="bIn" class="hide-s" title="Zoom in">+</button>
+    <button id="bFit" title="Fit map">Fit</button>
+  </div>
+</header>
+<nav id="menu">
+  <label class="srv"><span>Server</span> <input id="mServer" inputmode="numeric" maxlength="8" placeholder="Server" aria-label="Server number"></label>
+  <button id="mAllies">Alliances <span id="mAlN"></span> ▾</button>
+  <button id="mPlayers">Players <span id="mPlN"></span></button>
+  <select id="mMe" aria-label="Editing as" title="Editing as"><option value="">Organizer (all)</option></select>
+  <button id="mSign" style="display:none">Sign in</button>
+  <span id="sync" class="sync">Local</span>
+  <button id="bPanel">Plan</button>
+</nav>
+<div class="stat" id="stat" hidden></div>
+<div id="shareBar"><span id="shareMsg"></span><button class="pri" id="shareUp">Upload my plan</button></div>
+
+<style>
+main{flex:1;display:flex;position:relative;overflow:hidden}
+#mapcol{flex:1;display:flex;flex-direction:column}
+#mapwrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#221c15,#0f0d0a 75%)}
+#map{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#legend{position:absolute;left:8px;top:8px;max-width:min(300px,58%);background:rgba(18,15,11,.88);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:12.5px;line-height:1.3;pointer-events:auto}
+#legend summary{font:600 14px var(--hd);cursor:pointer;list-style:none}
+#legend .lg{display:flex;gap:6px;align-items:flex-start;padding:3px 0;border-top:1px solid #2c261f}
+#legend .dot{width:11px;height:11px;border-radius:3px;flex:none;margin-top:2px}
+#legend b{font-family:var(--hd);font-size:14px;font-weight:600}
+#legend small{color:var(--mute);display:block}
+#banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--gold);color:#1a1206;border-radius:10px;padding:6px 8px 6px 12px;display:none;align-items:center;gap:10px;font-weight:600;box-shadow:0 6px 20px #0008;max-width:92%}
+#banner button{min-height:34px;background:#1a1206;color:var(--gold);border:0}
+#toast{position:absolute;left:50%;top:132px;z-index:4;transform:translateX(-50%);background:#f3ede2;color:#1a1206;border-radius:10px;padding:8px 14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+#mtools{position:absolute;left:8px;bottom:10px;right:8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#mtools>*{pointer-events:auto}
+#mtools button{min-height:38px;font-size:15px;background:rgba(18,15,11,.9)}
+#mtools button.on{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+#mtools select{width:auto;max-width:170px;min-height:38px;background:rgba(18,15,11,.92);display:none}
+#mtools.brush #brushSel{display:block}
+#selbar{position:absolute;left:8px;right:8px;top:8px;z-index:3;box-shadow:0 8px 24px #000a;display:none;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(18,15,11,.95);border:1px solid var(--gold);border-radius:12px;padding:6px 8px}
+#selbar.on{display:flex}#selbar select{width:auto;flex:1;min-width:120px;min-height:38px}#selbar button{min-height:38px}#selbar b{font-family:var(--hd);font-size:15px}
+#selName{display:none;flex:1;min-width:150px;min-height:38px;font-family:var(--hd);font-weight:700;font-size:18px;letter-spacing:.3px;border-color:var(--gold)}#selbar.new #selName{display:block}
+#atable{flex:none;background:var(--pan);border-top:1px solid var(--line);max-height:46%;overflow:auto}
+#atable summary{font:700 17px var(--hd);padding:10px 12px;cursor:pointer;position:sticky;top:0;background:var(--pan);z-index:1}
+.atwrap{padding:0 10px 10px}
+#atable table{width:100%;border-collapse:collapse;font-size:15px}
+#atable th{font:600 13px var(--hd);color:var(--mute);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+#atable td{padding:5px 6px;border-bottom:1px solid #2c261f;vertical-align:middle}
+#atable td:nth-child(1){width:28%}#atable td:nth-child(2),#atable td:nth-child(3),#atable td:nth-child(4){width:11%;white-space:nowrap;font-family:var(--hd);font-size:18px;font-weight:700}
+#atable tr.tot td{font-family:var(--hd);font-weight:700;color:var(--gold);font-size:16px}
+#atable td small{display:block;font:500 12px Barlow,system-ui;color:var(--mute)}
+#atable .an{display:flex;gap:6px;align-items:center}#atable .an i{width:14px;height:14px;border-radius:4px;flex:none}
+#atable input{min-height:36px;padding:4px 8px;font-size:15px}#atable .an input{font-family:var(--hd);font-weight:700;font-size:16px}
+</style>
+<main>
+<div id="mapcol">
+<div id="mapwrap">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+  <details id="legend" open><summary id="lgsum">Groups</summary><div id="lgbody"></div></details>
+  <div id="banner"><span id="bantxt"></span><button id="banX">Cancel</button></div>
+  <div id="toast"></div>
+  <div id="selbar"><b id="selN"></b><select id="selAlly" aria-label="Alliance"></select><input id="selName" maxlength="24" placeholder="Type alliance code" autocomplete="off"><button id="selAssign" class="pri">Assign area</button><button id="selClear">Clear area</button><button id="selX">Deselect</button></div>
+  <div id="mtools"><button data-mode="place" class="on">Place</button><button data-mode="select">Select area</button><button data-mode="block">No-port</button><select id="brushSel" aria-label="Brush size"><option value="1">Brush: 1 HQ</option><option value="3">Brush: medium</option><option value="6">Brush: large</option></select><button id="tUndo" aria-label="Undo">↶ Undo</button></div>
+</div>
+<details id="atable"><summary id="atSum">Alliance table</summary>
+  <div class="atwrap"><table><thead><tr><th>Alliance</th><th>Mud</th><th>Grass</th><th>HQs</th><th>Note / task</th></tr></thead><tbody id="atBody"></tbody></table>
+  <div class="btnrow"><button id="atAdd">Add alliance</button></div></div>
+</details>
+</div>
+
+<style>
+#panel{width:390px;flex:none;border-left:1px solid var(--line);background:var(--pan);display:none;flex-direction:column}
+#panel.open{display:flex}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:0 4px;font-size:15px;background:transparent;border-color:transparent;color:var(--mute)}
+.tabs button.on{background:var(--pan2);border-color:var(--line);color:var(--ink)}
+.tabs .close{flex:none;display:none}
+#pbody{overflow:auto;padding:10px 10px 30px;flex:1}
+#pbody h3{font:700 19px var(--hd);margin:14px 0 6px}
+#pbody h3:first-child{margin-top:2px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 8px}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:6px}
+.seg{display:flex;gap:4px;margin:10px 0 6px;flex-wrap:wrap}
+.seg button{min-height:34px;font-size:14px;padding:0 10px;background:transparent}
+.seg button.on{background:var(--pan2);border-color:var(--gold)}
+.mrow{display:grid;grid-template-columns:24px minmax(0,1fr) 74px;grid-template-areas:"n a p" ". b b";gap:5px 6px;padding:8px 0;border-top:1px solid #2c261f;align-items:center}
+.mrow .rk{grid-area:n;color:var(--mute);font-size:13px;text-align:right}
+.mrow .nm{grid-area:a}.mrow .pw{grid-area:p}
+.mrow .r2{grid-area:b;display:flex;gap:5px}
+.mrow .r2 select{flex:1;min-height:36px;padding:4px 6px;font-size:15px}
+.mrow input{min-height:36px;padding:4px 8px}
+.mrow button{min-height:36px;font-size:14px;padding:0 9px}
+.av-yes{color:#8fe0a6}.av-maybe{color:#f0c060}.av-no{color:#e98b7c}
+.spotb{font-family:Barlow,system-ui;font-weight:500;font-size:13px!important;color:var(--mute)}
+.spotb.set{color:var(--ink);border-color:#5a4e3f}
+.grow{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:8px;margin:8px 0;display:grid;gap:6px;grid-template-columns:40px minmax(0,1fr) auto}
+.grow .sw{background:var(--c);border:0;min-height:40px}
+.grow .full{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.grow label{font-size:12px;color:var(--mute)}
+.grow .cnt{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.chk input{width:22px;height:22px;min-height:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lab{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+#shot{width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px;display:none}
+.note{font-size:12.5px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:6px 8px;margin:8px 0}
+@media(max-width:899px){
+  #panel{position:absolute;left:0;right:0;bottom:0;height:64%;width:auto;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px #000a;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+  .tabs .close{display:block}
+}
+</style>
+<aside id="panel">
+  <div class="tabs" id="tabs">
+    <button data-tab="members" class="on">Members</button>
+    <button data-tab="groups">Groups</button>
+    <button data-tab="areas">Areas</button>
+    <button data-tab="setup">Setup</button>
+    <button data-tab="share">Share</button>
+    <button class="close" id="pClose" aria-label="Close">✕</button>
+  </div>
+  <div id="pbody"></div>
+</aside>
+</main>
+
+<style>
+#sheet{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#sheet.on{display:flex}
+#sbox{background:var(--pan);border:1px solid var(--line);border-radius:14px;width:min(440px,100%);max-height:88dvh;overflow:auto;padding:14px}
+#sbox h3{font:700 22px var(--hd);margin:0 0 2px;padding-right:44px}
+#sbox .meta{color:var(--mute);font-size:13.5px;margin:0 0 10px}
+#sbox label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+#sbox .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#sbox .btns button{flex:1}
+#sbox .x{position:sticky;float:right;top:0;margin:-4px -4px 0 0}
+.plist{display:flex;flex-direction:column;gap:4px;max-height:36dvh;overflow:auto;margin:6px 0 10px}
+.pick{display:flex;align-items:center;gap:8px;text-align:left;font-family:Barlow,system-ui;font-weight:500;font-size:15px}
+.pick .d{width:10px;height:10px;border-radius:3px;flex:none}
+.pick .p{margin-left:auto;color:var(--mute);font-size:13px}
+@media(max-width:600px){#sheet{align-items:flex-end;padding:0}#sbox{border-radius:16px 16px 0 0;width:100%;padding-bottom:max(14px,env(safe-area-inset-bottom))}}
+</style>
+<div id="sheet"><div id="sbox"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>window.FIREBASE_CONFIG={apiKey:"AIzaSyAAY6ytZ3Ypk-fg6NHc7nVOgSqa5rBz9Ns",authDomain:"cosmosaura-lastz-capital-plan.firebaseapp.com",projectId:"cosmosaura-lastz-capital-plan",storageBucket:"cosmosaura-lastz-capital-plan.firebasestorage.app",messagingSenderId:"171349706484",appId:"1:171349706484:web:f5f0f32a803e621d4c40a1"};</script>
+<script>
+{
+const S=10, W=Math.sqrt(3)*S;
+const PAL=['#e8725a','#a46cf0','#e058c2','#c9e04a','#5cc8d8','#4a72ea','#4cc46a','#f0a030','#ece6da','#d94a4a'];
+const OLDA=['#4a72ea','#4cc46a','#c9e04a','#5cc8d8','#e058c2','#f0a030','#a46cf0','#e8725a','#ece6da','#d94a4a'];
+const APAL=['#2f9bff','#ff3d7f','#2ee59d','#ffd23f','#b05cff','#ff8a1f','#00e5ff','#9cff3a','#ff5ad8','#3dffc8','#ff5a3c','#6c7bff','#f6ff3a','#ff9ec4','#1fd1a0','#ffb703'];
+const FONT="'Barlow Condensed','Arial Narrow',system-ui,sans-serif";
+const KEY='capplan.v4';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const HOLD=[['cap','Capital'],['t1','Turret 1'],['t2','Turret 2'],['t3','Turret 3']];
+const NB=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+// pointy-top tile corners
+const CO=[0,1,2,3,4,5].map(i=>{const a=(60*i-90)*Math.PI/180;return [S*Math.cos(a),S*Math.sin(a)]});
+const DL=CO.slice(1).map((c,i)=>'l'+(c[0]-CO[i][0]).toFixed(2)+' '+(c[1]-CO[i][1]).toFixed(2)).join('')+'z';
+const tp=(x,y)=>`M${(x+CO[0][0]).toFixed(1)} ${(y+CO[0][1]).toFixed(1)}${DL}`;
+// edge i goes from corner i to corner i+1; neighbour across it:
+const EDGE_NB=[[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]];
+
+let selSlots=new Set(), sel=new Set(), selAdd=true, st, cells=[], cellMap={}, occ={}, vb={x:0,y:0,w:100,h:100}, hist=[], moveFrom=null, tab='members', filt='all', lastGroup='', flashK=null, previewK=null, armed=null, armT=0, mode='place', paintVal='', brushR=1;
+
+const xy=(q,r)=>[W*(q+r/2),1.5*S*r];
+const hd=(q,r)=>(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2;
+const K=(q,r)=>q+','+r;
+const mById=id=>st.members.find(m=>m.id===id);
+const gById=id=>st.groups.find(g=>g.id===id);
+const aById=id=>st.alliances.find(a=>a.id===id);
+const placedMap=()=>{const p={};for(const k in st.spots)p[st.spots[k]]=k;return p};
+const grassTiles=()=>Math.ceil(st.grassRows*2.65);
+
+function defaults(){
+  return {v:4,fix:2,title:'Capital battle plan',mudR:36,Rt:17,turBlock:3,grassRows:6,showPower:true,includeMaybe:false,
+    server:'',groups:[],members:[],spots:{},slots:{},alliances:[],slices:6,sliceOff:0,sliceMud:true,sliceMap:['','','','','',''],paint:{},blockOv:{},
+    holders:{cap:'',t1:'',t2:'',t3:''},holderNote:{cap:'',t1:'',t2:'',t3:''}};
+}
+
+/* ---------- geometry ---------- */
+const turPos=()=>{const R=st.Rt;return {t1:[-R,R],t2:[0,-R],t3:[R,0]}};
+function buildCells(){
+  cells=[];cellMap={};const N=st.mudR+grassTiles(),T=turPos();
+  for(let q=-N;q<=N;q++)for(let r=-N;r<=N;r++){
+    const d=hd(q,r);if(d>N)continue;
+    const [x,y]=xy(q,r);const a=(Math.atan2(y,x)*180/Math.PI+360)%360;
+    const c={k:K(q,r),q,r,x,y,d,a,zone:d<=st.mudR?'mud':'grass'};
+    if(d<=2)c.body='cap';for(const t in T)if(hd(q-T[t][0],r-T[t][1])<=1)c.body=t;
+    let nat=d<=st.Rt;for(const t in T)if(hd(q-T[t][0],r-T[t][1])<=st.turBlock)nat=true;c.nat=nat;
+    const sec=Math.floor(((a+0.01)%360)/60)%6;c.side=((sec+2)%6)+1;
+    cells.push(c);cellMap[c.k]=c;
+  }
+  refreshBlocks();
+}
+function refreshBlocks(){
+  for(const c of cells){
+    if(c.body){c.block=c.body;continue}
+    const ov=st.blockOv[c.k];c.block=(ov===1||(ov!==0&&c.nat))?'nop':null;
+    c.slice=Math.floor(((c.a-240-st.sliceOff+720)%360)/(360/st.slices))%st.slices;
+  }
+  for(const k in st.slots)if(!flower(k).every(t=>cellMap[t]&&!cellMap[t].block)||!aById(st.slots[k]))delete st.slots[k];
+  rebuildOcc();
+}
+const flower=k=>{const c=cellMap[k];if(!c)return [];return [k,...NB.map(([dq,dr])=>K(c.q+dq,c.r+dr))]};
+function rebuildOcc(){
+  occ={};
+  for(const k of Object.keys(st.spots)){
+    const f=flower(k);
+    if(!mById(st.spots[k])||f.length<7||f.some(t=>!cellMap[t]||cellMap[t].block||occ[t])){delete st.spots[k];continue}
+    f.forEach(t=>occ[t]=k);
+  }
+}
+function canPlace(k,ignore){const f=flower(k);if(f.length<7)return false;for(const t of f){const c=cellMap[t];if(!c||c.block)return false;if(occ[t]&&occ[t]!==ignore)return false}return true}
+function snapCenter(k,ignore){
+  const c=cellMap[k];if(!c)return null;if(canPlace(k,ignore))return k;
+  let best=null,bd=1e9;
+  for(let dq=-2;dq<=2;dq++)for(let dr=-2;dr<=2;dr++){if(hd(dq,dr)>2)continue;const kk=K(c.q+dq,c.r+dr),cc=cellMap[kk];if(!cc||!canPlace(kk,ignore))continue;const d=(cc.x-c.x)**2+(cc.y-c.y)**2-contact(kk,ignore)*400;if(d<bd){bd=d;best=kk}}
+  return best;
+}
+function contact(k,ignore){const f=new Set(flower(k));let n=0;for(const t of f){const c=cellMap[t];for(const [dq,dr] of NB){const u=K(c.q+dq,c.r+dr);if(f.has(u))continue;const x=cellMap[u];if(!x||x.block||(occ[u]&&occ[u]!==ignore))n++}}return n}
+function pixelToKey(x,y){
+  let q=(Math.sqrt(3)/3*x-y/3)/S,r=(2/3*y)/S,s=-q-r;let rq=Math.round(q),rr=Math.round(r),rs=Math.round(s);
+  const dq=Math.abs(rq-q),dr=Math.abs(rr-r),ds=Math.abs(rs-s);if(dq>dr&&dq>ds)rq=-rr-rs;else if(dr>ds)rr=-rq-rs;
+  return K(rq,rr);
+}
+function areaOf(c){if(c.k in st.paint)return st.paint[c.k];if(c.zone==='grass'||st.sliceMud)return st.sliceMap[c.slice]||'';return ''}
+const rowOf=c=>Math.max(1,Math.ceil((c.d-st.Rt)/2.6));
+const codeOf=k=>{const c=cellMap[k];return c?`S${c.side}-R${rowOf(c)}`:'—'};
+const autoBase=t=>({cap:'4',t1:'5',t2:'6',t3:'3'})[t]||(t&&t[0]==='s'?t.slice(1):'4');
+function targetXY(t){
+  const T=turPos();if(T[t])return xy(...T[t]);
+  if(t&&t[0]==='s'){const n=+t.slice(1),a=(270+60*(n-1))*Math.PI/180,r=1.5*S*(st.Rt+st.mudR)/2;return [r*Math.cos(a),r*Math.sin(a)]}
+  return [0,0];
+}
+function targetLabel(t){const h=HOLD.find(x=>x[0]===t);if(h)return h[1];if(t&&t[0]==='s')return 'Defend side '+t.slice(1);return 'No target'}
+function zoneText(c){const a=aById(areaOf(c));return `${c.zone==='mud'?'Mud':'Grass'} · Side ${c.side} · Row ${rowOf(c)} out from the no-port edge`+(a?` · ${a.name} area`:'')}
+const hexEdge=(rc,deg)=>rc*Math.cos(Math.PI/6)/Math.cos((((deg%60)+60)%60-30)*Math.PI/180);
+const holderColor=n=>{n=(n||'').trim().toLowerCase();return st.alliances.find(a=>a.name.trim().toLowerCase()===n)?.color||'#f0b43c'};
+
+/* ---------- formatting ---------- */
+function parsePower(s){
+  if(s==null)return NaN;s=String(s).trim().toLowerCase();if(!s)return NaN;
+  const m=s.match(/^([\d.,\s]+)\s*([kmb])?$/);if(!m)return NaN;
+  let n=m[1].replace(/\s/g,'');n=n.replace(/,(?=\d{3}(\D|$))/g,'').replace(',','.');
+  let v=parseFloat(n);if(isNaN(v))return NaN;
+  const u=m[2];if(u==='b')v*=1000;else if(u==='k')v/=1000;else if(!u&&v>=100000)v/=1e6;
+  return Math.round(v*10)/10;
+}
+const fmtP=p=>(p||p===0)&&!isNaN(p)?(p>=1000?(p/1000).toFixed(2)+'B':(+p).toFixed(p<100?1:0)+'M'):'';
+function textCol(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>140?'#16110a':'#ffffff'}
+function mix(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);const f=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return '#'+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)}
+
+/* ---------- state ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function norm(s){const d=defaults();s=Object.assign(d,s);s.v=4;s.members.forEach(m=>{if(m.ally==null)m.ally='';if(m.pref==null)m.pref=''});if(!s.slots)s.slots={};s.alliances.forEach((a,i)=>{if(a.note==null)a.note='';if(OLDA.includes(a.color))a.color=APAL[i%APAL.length]});s.holders=Object.assign(d.holders,s.holders);s.holderNote=Object.assign(d.holderNote,s.holderNote);while(s.sliceMap.length<s.slices)s.sliceMap.push('');s.sliceMap.length=s.slices;return s}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===4){if(!s.fix&&s.Rt===14&&s.mudR===33){s.Rt=17;s.mudR=36}s.fix=2;return norm(s)}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('capplan.v3'));if(s&&s.v===3){if(s.mudR===30&&s.Rt===15){s.mudR=36;s.Rt=17;s.spots={};s.blockOv={};s.paint={}}return norm(s)}}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem('capplan.v2'));if(o&&o.v===2){const s=defaults();for(const k of ['title','members','groups','alliances','slices','sliceOff','sliceMap','holders','holderNote','showPower','includeMaybe'])if(o[k]!=null)s[k]=o[k];return norm(s)}}catch(e){}
+  return null;
+}
+function snap(){hist.push(JSON.stringify(st));if(hist.length>40)hist.shift()}
+function commit(){ensureSlots();save();render();renderPanel();if(window.__push)window.__push()}
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+function arm(id){if(armed===id&&Date.now()-armT<4000){armed=null;return true}armed=id;armT=Date.now();return false}
+
+/* ---------- map render ---------- */
+const MUD='#b49671',MUDL='#cdb592',GRASS='#7e9858',GRASSL='#9cb178',RED='#c25a4d',REDL='#de8577';
+function bgMarkup(){
+  const ai={};st.alliances.forEach(a=>ai[a.id]=a);const cats={};
+  for(const c of cells){
+    let f,l;
+    if(c.body){f='#5a4630';l='#6d573d'}
+    else if(c.block){f=RED;l=REDL}
+    else{f=c.zone==='mud'?MUD:GRASS;l=c.zone==='mud'?MUDL:GRASSL;const a=ai[areaOf(c)];if(a){f=mix(f,a.color,.84);l=mix(f,'#ffffff',.3)}}
+    const key=f+'|'+l;(cats[key]=cats[key]||[]).push(tp(c.x,c.y));
+  }
+  let o='';for(const key in cats){const [f,l]=key.split('|');o+=`<path d="${cats[key].join('')}" fill="${f}" stroke="${l}" stroke-width=".7"/>`}
+  const corner=(rad,i)=>{const a=60*i*Math.PI/180;return (rad*Math.cos(a)).toFixed(1)+','+(rad*Math.sin(a)).toFixed(1)};
+  o+=`<polygon points="${[0,1,2,3,4,5].map(i=>corner(st.mudR*W+W*.6,i)).join(' ')}" fill="none" stroke="#f1ece0" stroke-width="2.4" opacity=".75"/>`;
+  o+=areaEdges();
+  return o;
+}
+function slotOcc(){const o={};for(const k in st.slots)flower(k).forEach(t=>o[t]=k);for(const k of selSlots)flower(k).forEach(t=>o[t]=k);return o}
+function slotFits(k,o){const f=flower(k);if(f.length<7)return false;for(const t of f){const c=cellMap[t];if(!c||c.block||o[t])return false}return true}
+function snapSlot(k,o){
+  const c=cellMap[k];if(!c)return null;if(slotFits(k,o))return k;
+  let best=null,bd=1e9;
+  for(let dq=-1;dq<=1;dq++)for(let dr=-1;dr<=1;dr++){if(hd(dq,dr)>1)continue;const kk=K(c.q+dq,c.r+dr),cc=cellMap[kk];if(!cc||!slotFits(kk,o))continue;
+    const f=new Set(flower(kk));let n=0;for(const t of f){const x=cellMap[t];for(const [a,b] of NB){const u=K(x.q+a,x.r+b);if(f.has(u))continue;const y=cellMap[u];if(!y||y.block||o[u])n++}}
+    const d=(cc.x-c.x)**2+(cc.y-c.y)**2-n*400;if(d<bd){bd=d;best=kk}}
+  return best;
+}
+function slotZone(k){let g=0;for(const t of flower(k)){const c=cellMap[t];if(c&&c.zone==='grass')g++}return g>=4?'grass':'mud'}
+function packTiles(ok){
+  const L=lattice(ok);const used=new Set(),g=[];
+  const order=cells.filter(ok).sort((a,b)=>a.r-b.r||a.q-b.q);
+  for(const c of order){const f=flower(c.k);if(f.length<7)continue;let fine=true;for(const t of f){const x=cellMap[t];if(!x||!ok(x)||used.has(t)){fine=false;break}}if(fine){g.push(c);f.forEach(t=>used.add(t))}}
+  return g.length>=L.n?g:L.centers;
+}
+function ensureSlots(){
+  let changed=false;
+  for(const k in st.slots){const id=st.slots[k];if(!flower(k).every(t=>{const x=cellMap[t];return x&&!x.block&&areaOf(x)===id})){delete st.slots[k];changed=true}}
+  for(const a of st.alliances){
+    if(Object.values(st.slots).includes(a.id))continue;
+    const o=slotOcc();const cs=packTiles(c=>!c.block&&!c.body&&areaOf(c)===a.id&&!o[c.k]);
+    cs.forEach(c=>{st.slots[c.k]=a.id});if(cs.length)changed=true;
+  }
+  return changed;
+}
+function allyCounts(id){
+  let mud=0,grass=0,n=0;for(const k in st.slots)if(st.slots[k]===id&&cellMap[k]){n++;if(slotZone(k)==='mud')mud++;else grass++}
+  if(n)return {mud,grass,total:n,est:false};
+  mud=lattice(c=>!c.block&&c.zone==='mud'&&areaOf(c)===id).n;grass=lattice(c=>!c.block&&c.zone==='grass'&&areaOf(c)===id).n;
+  return {mud,grass,total:mud+grass,est:true};
+}
+function areaInfo(){
+  const info={};for(const c of cells){if(c.body)continue;const id=areaOf(c);if(!id)continue;const i=info[id]||(info[id]={n:0,sx:0,sy:0,tiles:[]});i.n++;i.sx+=c.x;i.sy+=c.y;i.tiles.push(c)}
+  return info;
+}
+function areaEdges(){
+  const ai={};st.alliances.forEach(a=>ai[a.id]=a);const info=areaInfo();let o='',lab='';
+  for(const id in info){const a=ai[id];if(!a)continue;let d='';
+    for(const c of info[id].tiles){for(let i=0;i<6;i++){const [dq,dr]=EDGE_NB[i],n=cellMap[K(c.q+dq,c.r+dr)];if(n&&!n.body&&areaOf(n)===id)continue;const p=CO[i],q=CO[(i+1)%6];d+=`M${(c.x+p[0]).toFixed(1)} ${(c.y+p[1]).toFixed(1)}L${(c.x+q[0]).toFixed(1)} ${(c.y+q[1]).toFixed(1)}`}}
+    o+=`<path d="${d}" fill="none" stroke="#0d0b08" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="${d}" fill="none" stroke="${a.color}" stroke-width="2.6" stroke-linecap="round"/>`;
+    // label at the tile nearest the centroid
+    const i=info[id],cx=i.sx/i.n,cy=i.sy/i.n;let best=i.tiles[0],bd=1e18;for(const c of i.tiles){const v=(c.x-cx)**2+(c.y-cy)**2;if(v<bd){bd=v;best=c}}
+    const ct=allyCounts(id),sub=`${ct.est?'~':''}${ct.total} HQs · ${ct.mud} mud · ${ct.grass} grass`;
+    lab+=`<text x="${best.x.toFixed(1)}" y="${(best.y+6).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="800" font-size="40" fill="#ffffff" stroke="#0d0b08" stroke-width="7" paint-order="stroke" letter-spacing="1">${esc(a.name)}</text><text x="${best.x.toFixed(1)}" y="${(best.y+28).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="16" fill="#ffffff" stroke="#0d0b08" stroke-width="4" paint-order="stroke">${sub}</text>`;
+  }
+  for(const k in st.slots){const a=ai[st.slots[k]];if(!a||!cellMap[k])continue;o+=`<path d="${flowerOutline(k)}" fill="none" stroke="${mix(a.color,'#000000',.55)}" stroke-width="1.8" stroke-linecap="round"/>`}
+  areaLabels=lab;return o;
+}
+let areaLabels='';
+function flowerOutline(k){
+  const f=new Set(flower(k));let d='';
+  for(const t of f){const c=cellMap[t];for(let i=0;i<6;i++){const [dq,dr]=EDGE_NB[i];if(f.has(K(c.q+dq,c.r+dr)))continue;const a=CO[i],b=CO[(i+1)%6];d+=`M${(c.x+a[0]).toFixed(1)} ${(c.y+a[1]).toFixed(1)}L${(c.x+b[0]).toFixed(1)} ${(c.y+b[1]).toFixed(1)}`}}
+  return d;
+}
+function hqMarkup(){
+  const mi={},gi={};st.members.forEach(m=>mi[m.id]=m);st.groups.forEach(g=>gi[g.id]=g);let o='';
+  for(const k in st.spots){
+    const m=mi[st.spots[k]],c=cellMap[k];if(!m||!c)continue;const g=gi[m.group],al=aById(m.ally),fill=g?g.color:al?al.color:'#ece6da',tc=textCol(fill);
+    const body=flower(k).map(t=>{const cc=cellMap[t];return tp(cc.x,cc.y)}).join('');
+    const hl=k===moveFrom?'#f0b43c':k===flashK?'#ffffff':'#17110a',hw=(k===moveFrom||k===flashK)?3:1.6;
+    const op=m.avail==='no'?' opacity=".55"':'';
+    o+=`<g${op}><path d="${body}" fill="${fill}" stroke="${fill}" stroke-width="1"/><path d="${flowerOutline(k)}" fill="none" stroke="${hl}" stroke-width="${hw}"${m.avail==='maybe'?' stroke-dasharray="4 3"':''} stroke-linecap="round"/>`;
+    const nm=m.name.length>14?m.name.slice(0,13)+'…':m.name,fs=Math.max(6,Math.min(11,46/(nm.length*.5))),pw=st.showPower&&m.power;
+    o+=`<text x="${c.x.toFixed(1)}" y="${(c.y+(pw?-1:3.5)).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${fs.toFixed(1)}" fill="${tc}">${esc(nm)}</text>`;
+    if(pw)o+=`<text x="${c.x.toFixed(1)}" y="${(c.y+9).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="600" font-size="7.5" fill="${tc}" opacity=".85">${fmtP(m.power)}</text>`;
+    o+='</g>';
+  }
+  if(previewK&&cellMap[previewK])o+=`<path d="${flower(previewK).map(t=>tp(cellMap[t].x,cellMap[t].y)).join('')}" fill="#f0b43c" opacity=".45"/><path d="${flowerOutline(previewK)}" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+  return o;
+}
+function topMarkup(){
+  const N=st.mudR+grassTiles(),mi={},gi={},ai={};st.members.forEach(m=>mi[m.id]=m);st.groups.forEach(g=>gi[g.id]=g);st.alliances.forEach(a=>ai[a.id]=a);
+  const RM=st.mudR*W+W*.6,RR=st.Rt*W+W*.6,RO=N*W+W*.6;
+  let o='<defs>'+st.groups.map(g=>`<marker id="ah-${g.id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="${g.color}"/></marker>`).join('')+'</defs>';
+  o+=areaLabels;
+  const span=360/st.slices;
+  if(st.slices>1||st.sliceOff)for(let i=0;i<st.slices;i++){const deg=240+st.sliceOff+i*span,rad=deg*Math.PI/180,r0=hexEdge(st.sliceMud?RR:RM,deg),r1=hexEdge(RO,deg);
+    o+=`<line x1="${(r0*Math.cos(rad)).toFixed(1)}" y1="${(r0*Math.sin(rad)).toFixed(1)}" x2="${(r1*Math.cos(rad)).toFixed(1)}" y2="${(r1*Math.sin(rad)).toFixed(1)}" stroke="#fff" stroke-width="3" stroke-dasharray="10 7" opacity=".85"/>`}
+  for(let n=1;n<=6;n++){const a=(270+60*(n-1))*Math.PI/180,r=1.5*S*N+S*2.2;o+=`<text x="${(r*Math.cos(a)).toFixed(1)}" y="${(r*Math.sin(a)+5).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="600" font-size="15" fill="#a99f8f">S${n}</text>`}
+  for(let i=0;i<st.slices;i++){const deg=240+st.sliceOff+(i+.5)*span,rad=deg*Math.PI/180,r=hexEdge(RO,deg)+S*5,a=ai[st.sliceMap[i]];
+    o+=`<text x="${(r*Math.cos(rad)).toFixed(1)}" y="${(r*Math.sin(rad)+7).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="22" fill="${a?a.color:'#6f665a'}" stroke="#14110d" stroke-width="4" paint-order="stroke">${esc(a?a.name:'Slice '+(i+1))}</text>`}
+  const pill=(y,name)=>{const w=Math.max(60,name.length*8.6+20),col=holderColor(name);return `<rect x="${(-w/2).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="21" rx="10.5" fill="${col}" stroke="#14110d" stroke-width="1.5"/><text y="${y+15.5}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="15" fill="${textCol(col)}">${esc(name)}</text>`};
+  o+=`<g><rect x="-22" y="-24" width="44" height="34" rx="4" fill="#ece9e2" stroke="#6f6658" stroke-width="2"/><rect x="-12" y="-16" width="24" height="16" fill="#cbc6bb"/><rect x="-40" y="13" width="80" height="20" rx="4" fill="#2a1d10" stroke="#f0b43c" stroke-width="1.2"/><text y="28" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="15" fill="#fff">CAPITAL</text>${st.holders.cap?pill(37,st.holders.cap):''}</g>`;
+  for(const [t,n] of [['t1',1],['t2',2],['t3',3]]){const [x,y]=targetXY(t),h=st.holders[t];
+    o+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="13" fill="#e6e2da" stroke="#5c5346" stroke-width="2"/><rect x="-4" y="-17" width="16" height="6" rx="2" fill="#8e877b" transform="rotate(-25)"/><circle r="6" fill="#9e978a"/><rect x="-34" y="15" width="68" height="19" rx="4" fill="#2a1d10" stroke="#f0b43c" stroke-width="1"/><text y="29" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="14" fill="#fff">TURRET ${n}</text>${h?pill(37,h):`<text y="48" text-anchor="middle" font-family="${FONT}" font-size="11" fill="#fff" opacity=".85">tap to assign</text>`}</g>`}
+  const byG={};for(const k in st.spots){const m=mi[st.spots[k]];if(m&&m.group&&gi[m.group])(byG[m.group]=byG[m.group]||[]).push(cellMap[k])}
+  st.groups.forEach((g,gidx)=>{const cs=byG[g.id];if(!cs||!cs.length)return;
+    const cx=cs.reduce((s,c)=>s+c.x,0)/cs.length,cy=cs.reduce((s,c)=>s+c.y,0)/cs.length;
+    if(g.target){const [tx,ty]=targetXY(g.target);const dx=tx-cx,dy=ty-cy,L=Math.hypot(dx,dy);
+      const rr=g.target[0]==='s'?18:(g.target==='cap'?40:24)+gidx%3*4;
+      o+=`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${rr}" fill="none" stroke="${g.color}" stroke-width="2.6" stroke-dasharray="7 5"/>`;
+      if(L>rr+40){const ux=dx/L,uy=dy/L,sx=cx+ux*20,sy=cy+uy*20,ex=tx-ux*(rr+4),ey=ty-uy*(rr+4);
+        o+=`<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#0b0907" stroke-width="8" opacity=".5" stroke-linecap="round"/><line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${g.color}" stroke-width="4.5" marker-end="url(#ah-${g.id})" stroke-linecap="round"/>`}}
+    const w=g.name.length*8.4+20;
+    o+=`<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})"><rect x="${(-w/2).toFixed(1)}" y="-13" width="${w.toFixed(1)}" height="26" rx="7" fill="#100d0a" stroke="${g.color}" stroke-width="2"/><text y="5.5" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="16" fill="#fff">${esc(g.name)}</text></g>`;
+  });
+  o+=tableMarkup();
+  return o;
+}
+const fullMarkup=()=>bgMarkup()+hqMarkup()+topMarkup();
+let lastBg='',rq=0;
+function drawBg(){const s=bgMarkup();if(s!==lastBg){lastBg=s;$('gBg').innerHTML=s}}
+function drawHq(){$('gHq').innerHTML=hqMarkup()}
+function bgSoon(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;drawBg()})}
+function render(){
+  if(!$('gBg'))$('map').innerHTML='<g id="gBg"></g><g id="gHq"></g><g id="gSel"></g><g id="gTop" pointer-events="none"></g>';
+  drawBg();drawHq();drawSel();$('gTop').innerHTML=topMarkup();setVB();
+  const avail=st.members.filter(m=>m.avail==='yes').length,np=Object.keys(st.spots).length;
+  $('ttl').textContent=(st.title||'Capital battle plan')+(st.server?` · Server ${st.server}`:'');
+  if(document.activeElement!==$('mServer'))$('mServer').value=st.server||'';$('mAlN').textContent=st.alliances.length||'';$('mPlN').textContent=st.members.length||'';
+  $('stat').textContent=`${np} HQs placed · ${avail} available · ${st.members.length} members`;
+  const cnt={};for(const k in st.spots){const m=mById(st.spots[k]);if(m)cnt[m.group]=(cnt[m.group]||0)+1}
+  $('lgsum').textContent=`Plan · ${np} HQs placed`;
+  const hl=HOLD.map(([t,l])=>st.holders[t]?`<div class="lg"><span class="dot" style="background:${holderColor(st.holders[t])}"></span><div><b>${l}</b> · ${esc(st.holders[t])}${st.holderNote[t]?`<small>${esc(st.holderNote[t])}</small>`:''}</div></div>`:'').join('');
+  const al=st.alliances.map(a=>{const sl=st.sliceMap.map((x,i)=>x===a.id?i+1:0).filter(Boolean);return `<div class="lg"><span class="dot" style="background:${a.color}"></span><div><b>${esc(a.name)}</b>${sl.length?' · slice '+sl.join(', '):''}</div></div>`}).join('');
+  const gl=st.groups.map(g=>`<div class="lg"><span class="dot" style="background:${g.color}"></span><div><b>${esc(g.name)}</b> · ${cnt[g.id]||0} HQs<small>${esc(targetLabel(g.target))}${g.note?' — '+esc(g.note):''}</small></div></div>`).join('');
+  $('lgbody').innerHTML=(hl+al+gl)||'<div class="lg"><small>Empty plan. Each HQ takes 7 tiles, like in game. Zoom in and tap a tile to place one. Tap a turret to set who holds it.</small></div>';
+  const sv=$('selAlly').value;$('selAlly').innerHTML=st.alliances.filter(a=>mine(a.id)).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')+(isOrg()?'<option value="__new">+ New alliance</option>':'');if(sv&&[...$('selAlly').options].some(o=>o.value===sv))$('selAlly').value=sv;else if(!st.alliances.length)$('selAlly').value='__new';
+  renderTable();renderMe();
+  const cap=lattice(c=>!c.block&&c.zone==='mud').n;$('lgsum').textContent=`Plan · ${np} HQs placed · mud fits ~${cap}`;updSel();
+}
+
+/* ---------- viewport ---------- */
+function setVB(){$('map').setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`)}
+const TROW=46;
+function tableTop(){return 1.5*S*(st.mudR+grassTiles())+S*8+16}
+function tableH(){return st.alliances.length?(st.alliances.length+1+(st.alliances.length>1?1:0))*TROW+24:0}
+function fitBox(){const N=st.mudR+grassTiles(),w=2*(N*W+W+110),top=-(1.5*S*N+S*2+70),bot=st.alliances.length?tableTop()+tableH()+20:-top;return {x:-w/2,y:top,w,h:bot-top}}
+function fitDims(){const b=fitBox();return [b.w,b.h]}
+function fit(){
+  const r=$('mapwrap').getBoundingClientRect();if(!r.width||!r.height)return;
+  const B=fitBox(),w0=B.w,h0=B.h,asp=r.width/r.height;let w,h;
+  if(w0/h0>asp){w=w0;h=w0/asp}else{h=h0;w=h0*asp}
+  const cy=B.y+B.h/2;vb={x:-w/2,y:cy-h/2,w,h};setVB();
+}
+const clampW=w=>Math.max(90,Math.min(fitDims()[0]*3,w));
+function toWorld(px,py){const r=$('map').getBoundingClientRect(),k=vb.w/r.width;return [vb.x+(px-r.left)*k,vb.y+(py-r.top)*k]}
+function zoomAt(f,px,py){const r=$('map').getBoundingClientRect();const k=vb.w/r.width;const wx=vb.x+(px-r.left)*k,wy=vb.y+(py-r.top)*k;const nw=clampW(vb.w*f),s=nw/vb.w;vb.w=nw;vb.h*=s;vb.x=wx-(px-r.left)*k*s;vb.y=wy-(py-r.top)*k*s;setVB()}
+function zoomC(f){const r=$('map').getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)}
+function centerOn(c){const w=clampW(Math.min(vb.w,300)),s=w/vb.w;vb.w=w;vb.h*=s;vb.x=c.x-vb.w/2;vb.y=c.y-vb.h/2;setVB()}
+
+/* ---------- capacity ---------- */
+function lattice(ok){
+  let best={k:0,n:0,centers:[]};
+  for(let k=0;k<7;k++){const cs=[];for(const c of cells){if(((3*c.q+c.r)%7+7)%7!==k)continue;let f=true;for(const t of flower(c.k)){const x=cellMap[t];if(!x||!ok(x)){f=false;break}}if(f)cs.push(c)}if(cs.length>best.n)best={k,n:cs.length,centers:cs}}
+  return best;
+}
+const GOLD=137.508;
+function hslHex(h,s,l){s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l),c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(255*c).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+function newAllyColor(){const used=st.alliances.map(a=>a.color);const f=APAL.find(c=>!used.includes(c));return f||hslHex((st.alliances.length*GOLD)%360,62,58)}
+function addAlliance(name){const a={id:uid(),name:name||'Alliance '+(st.alliances.length+1),color:newAllyColor(),note:''};st.alliances.push(a);if(FBM)provision(a);return a}
+
+/* ---------- brushes ---------- */
+let brushBlock=1;
+function drawSel(){$('gSel').innerHTML=sel.size?`<path d="${[...sel].map(k=>{const c=cellMap[k];return c?tp(c.x,c.y):''}).join('')}" fill="#ffffff" fill-opacity=".45" stroke="#ffffff" stroke-width="1.2"/>`+[...selSlots].map(k=>`<path d="${flowerOutline(k)}" fill="none" stroke="#14110d" stroke-width="2.2"/>`).join(''):''}
+let sq=0;function selSoon(){if(!sq)sq=requestAnimationFrame(()=>{sq=0;drawSel();updSel()})}
+function updSel(){const on=sel.size>0;$('selbar').classList.toggle('on',on);$('selbar').classList.toggle('new',$('selAlly').value==='__new');if(on){if(selSlots.size){let m=0;for(const k of selSlots)if(slotZone(k)==='mud')m++;$('selN').textContent=`${selSlots.size} HQ spots · ${m} mud · ${selSlots.size-m} grass`}else{const n=lattice(c=>sel.has(c.k)&&!c.block).n;$('selN').textContent=`${sel.size} tiles · fits ~${n} HQs`}}}
+function brush(k,first){
+  const c0=cellMap[k];if(!c0)return;
+  if(first&&mode==='block')brushBlock=c0.block?0:1;
+  if(mode==='select'&&brushR===1){
+    const o=slotOcc();
+    if(first)selAdd=!(o[k]&&selSlots.has(o[k]));
+    const hit=o[k];
+    if(selAdd){let ck=hit;if(ck&&st.slots[ck]&&!mine(st.slots[ck])){selSoon();return}if(ck){if(selSlots.has(ck)){selSoon();return}}else ck=snapSlot(k,o);if(ck){selSlots.add(ck);flower(ck).forEach(t=>sel.add(t))}}
+    else if(hit&&selSlots.has(hit)){selSlots.delete(hit);flower(hit).forEach(t=>sel.delete(t))}
+    selSoon();return;
+  }
+  if(first&&mode==='select')selAdd=!sel.has(k);
+  let hit=0;
+  for(let dq=-brushR;dq<=brushR;dq++)for(let dr=-brushR;dr<=brushR;dr++){if(hd(dq,dr)>brushR)continue;const c=cellMap[K(c0.q+dq,c0.r+dr)];if(!c||c.body)continue;
+    if(mode==='block'){const want=brushBlock;if(want===(c.nat?1:0))delete st.blockOv[c.k];else st.blockOv[c.k]=want;const ov=st.blockOv[c.k];c.block=(ov===1||(ov!==0&&c.nat))?'nop':null;if(c.block&&occ[c.k])hit=1}
+    else if(mode==='select'){if(selAdd)sel.add(c.k);else{sel.delete(c.k);for(const s of [...selSlots])if(flower(s).includes(c.k)){selSlots.delete(s);flower(s).forEach(t=>sel.delete(t))}}}}
+  if(mode==='select'){selSoon();return}
+  if(hit){const n=Object.keys(st.spots).length;rebuildOcc();drawHq();if(Object.keys(st.spots).length<n)toast('An HQ on a now no-port tile was removed')}
+  bgSoon();
+}
+function setMode(m){mode=m;document.querySelectorAll('#mtools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$('mtools').classList.toggle('brush',m!=='place');
+  if(m==='block')toast('Tap or drag over tiles to mark or clear no-port. Two fingers move the map.');
+  if(m==='select')toast('Drag over tiles to select an area, then assign it to an alliance. Drag over selected tiles to unselect.')}
+$('mtools').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
+$('brushSel').addEventListener('change',e=>{brushR=+e.target.value});
+$('selX').onclick=()=>{sel.clear();selSlots.clear();drawSel();updSel()};
+$('selAlly').addEventListener('change',()=>{updSel();if($('selAlly').value==='__new')$('selName').focus()});
+$('selName').addEventListener('keydown',e=>{if(e.key==='Enter')$('selAssign').click()});
+$('selAssign').onclick=()=>{if(me&&$('selAlly').value!==me)$('selAlly').value=me;let id=$('selAlly').value;if(id&&id!=='__new'&&!guard(id))return;if((!id||id==='__new')&&!orgOnly())return;if(!id||id==='__new'){const nm=$('selName').value.trim();if(!nm){$('selbar').classList.add('new');$('selName').focus();toast('Type the alliance code first');return}snap();const ex=st.alliances.find(a=>a.name.toLowerCase()===nm.toLowerCase());id=ex?ex.id:addAlliance(nm).id;$('selName').value=''}else snap();for(const k of sel)st.paint[k]=id;if(!selSlots.size){const o=slotOcc();for(const c of packTiles(x=>sel.has(x.k)&&!x.block&&!o[x.k]))selSlots.add(c.k)}for(const k of selSlots)st.slots[k]=id;const ns=selSlots.size;sel.clear();selSlots.clear();drawSel();commit();const a=aById(id);$('selAlly').value=id;toast(ns?`${ns} HQ spots given to ${a.name}`:`Area given to ${a.name}`)};
+$('selClear').onclick=()=>{snap();for(const k of sel)if(mine(st.paint[k]||areaOf(cellMap[k])))st.paint[k]='';for(const k in st.slots)if(mine(st.slots[k])&&flower(k).some(t=>sel.has(t)))delete st.slots[k];sel.clear();selSlots.clear();drawSel();commit();toast('Area cleared')};
+
+/* ---------- pointer ---------- */
+const svg=$('map'),ptr=new Map();let gest=null;
+const keyAt=(x,y)=>{const [wx,wy]=toWorld(x,y);const k=pixelToKey(wx,wy);return cellMap[k]?k:null};
+svg.addEventListener('pointerdown',e=>{
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===1){
+    const k=keyAt(e.clientX,e.clientY);
+    if(mode!=='place'&&k){snap();gest={t:'brush',last:k};brush(k,true);return}
+    gest={t:'pan',sx:e.clientX,sy:e.clientY,vb:{...vb},mv:0};
+  }else if(ptr.size===2){if(gest&&gest.t==='brush'){if(mode==='select')hist.pop();else{refreshBlocks();commit()}}const [a,b]=[...ptr.values()];gest={t:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,vb:{...vb}}}
+});
+svg.addEventListener('pointermove',e=>{
+  if(!ptr.has(e.pointerId)||!gest)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=svg.getBoundingClientRect();
+  if(gest.t==='brush'){const k=keyAt(e.clientX,e.clientY);if(k&&k!==gest.last){gest.last=k;brush(k,false)}return}
+  if(gest.t==='pan'&&ptr.size===1){const dx=e.clientX-gest.sx,dy=e.clientY-gest.sy;gest.mv=Math.max(gest.mv,Math.hypot(dx,dy));if(gest.mv<6)return;const k=gest.vb.w/r.width;vb.x=gest.vb.x-dx*k;vb.y=gest.vb.y-dy*k;setVB()}
+  else if(gest.t==='pinch'&&ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;const nw=clampW(gest.vb.w*gest.d/d),s=nw/gest.vb.w,k0=gest.vb.w/r.width;
+    const wx=gest.vb.x+(gest.mx-r.left)*k0,wy=gest.vb.y+(gest.my-r.top)*k0,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,k1=nw/r.width;
+    vb.w=nw;vb.h=gest.vb.h*s;vb.x=wx-(mx-r.left)*k1;vb.y=wy-(my-r.top)*k1;setVB()}
+});
+const pend=e=>{
+  if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);
+  if(gest&&gest.t==='brush'&&ptr.size===0){if(mode==='select'){hist.pop();gest=null;return}refreshBlocks();commit();gest=null;return}
+  if(gest&&gest.t==='pan'&&ptr.size===0&&gest.mv<8&&e.type==='pointerup'){const k=keyAt(e.clientX,e.clientY);if(k)tapCell(k)}
+  if(ptr.size===0)gest=null;else if(ptr.size===1){const [p]=[...ptr.values()];gest={t:'pan',sx:p.x,sy:p.y,vb:{...vb},mv:99}}
+};
+svg.addEventListener('pointerup',pend);svg.addEventListener('pointercancel',pend);
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+
+/* ---------- spot actions ---------- */
+function setMove(k){moveFrom=k;const m=k&&mById(st.spots[k]);$('banner').style.display=k?'flex':'none';if(k)$('bantxt').textContent=`Tap where ${m?m.name:'this HQ'} should go (tap another HQ to swap)`;drawHq()}
+function tapCell(k){
+  const c=cellMap[k];if(!c)return;
+  if(moveFrom){
+    const other=occ[k];
+    if(other&&other!==moveFrom){snap();const a=st.spots[moveFrom];st.spots[moveFrom]=st.spots[other];st.spots[other]=a;moveFrom=null;$('banner').style.display='none';commit();toast('Swapped');return}
+    if(other===moveFrom){setMove(null);return}
+    const ck=snapCenter(k,moveFrom);if(!ck){toast('No room for an HQ there — it needs 7 free tiles');return}
+    snap();const a=st.spots[moveFrom];delete st.spots[moveFrom];st.spots[ck]=a;moveFrom=null;$('banner').style.display='none';rebuildOcc();commit();toast('Moved to '+codeOf(ck));return;
+  }
+  if(c.body)return openHolder(c.body);
+  if(occ[k])return openSheet(occ[k]);
+  if(c.block){toast('No-port tile. Use the No-port tool to open it.');return}
+  const ck=snapCenter(k);if(!ck){toast('No room for an HQ here — it needs 7 free tiles');return}
+  openSheet(ck);
+}
+const grpOpts=sel=>'<option value="">No group</option>'+st.groups.map(g=>`<option value="${g.id}"${g.id===sel?' selected':''}>${esc(g.name)}</option>`).join('');
+const allyOpts=sel=>'<option value="">No alliance</option>'+st.alliances.map(a=>`<option value="${a.id}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
+const PREFS=[['','No preference'],['front','Front line'],['back','Back line'],['cap','Near capital'],['t1','Near Turret 1'],['t2','Near Turret 2'],['t3','Near Turret 3']];
+const prefOpts=sel=>PREFS.map(([v,l])=>`<option value="${v}"${v===(sel||'')?' selected':''}>${l}</option>`).join('');
+const avOpts=sel=>[['yes','Available'],['maybe','Maybe'],['no','Not available']].map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${l}</option>`).join('');
+let sheetK=null,sheetH=null;
+function openHolder(t){
+  sheetH=t;sheetK=null;const l=HOLD.find(x=>x[0]===t)[1];
+  $('sbox').innerHTML=`<button class="x" data-s="close" aria-label="Close">✕</button><h3>${l}</h3><p class="meta">Who is responsible for ${l.toLowerCase()}</p>
+  <label for="hName">Alliance</label><input id="hName" list="allyList" value="${esc(st.holders[t])}" placeholder="Alliance name or tag">
+  <datalist id="allyList">${st.alliances.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
+  <label for="hNote">Orders</label><input id="hNote" value="${esc(st.holderNote[t])}" placeholder="e.g. hold with TVT, rally at 20:00">
+  <div class="btns"><button class="pri" data-s="hsave">Save</button><button data-s="hclear">Clear</button></div>`;
+  $('sheet').classList.add('on');
+}
+function openSheet(k){
+  sheetK=k;sheetH=null;const c=cellMap[k],m=st.spots[k]&&mById(st.spots[k]);let h='<button class="x" data-s="close" aria-label="Close">✕</button>';
+  if(m){
+    h+=`<h3>${esc(m.name)}</h3><p class="meta">HQ ${codeOf(k)} · ${esc(zoneText(c))}</p>
+    <label for="sName">Name on HQ</label><input id="sName" value="${esc(m.name)}">
+    <div class="two"><div><label for="sPow">Arena power (M)</label><input id="sPow" inputmode="decimal" value="${m.power??''}"></div>
+    <div><label for="sAv">Availability</label><select id="sAv">${avOpts(m.avail)}</select></div></div>
+    <div class="two"><div><label for="sAl">Alliance</label><select id="sAl">${allyOpts(m.ally)}</select></div><div><label for="sPf">Preference</label><select id="sPf">${prefOpts(m.pref)}</select></div></div>
+    <label for="sGrp">Group</label><select id="sGrp">${grpOpts(m.group)}</select>
+    <div class="btns"><button class="pri" data-s="save">Save</button><button data-s="move">Move / swap</button><button data-s="clear">Remove HQ</button></div>`;
+  }else{
+    previewK=k;drawHq();
+    h+=`<h3>New HQ · ${codeOf(k)}</h3><p class="meta">${esc(zoneText(c))}. Takes the 7 highlighted tiles.</p>
+    <input id="sSearch" placeholder="Search unplaced members" autocomplete="off"><div class="plist" id="sList"></div>
+    <label>Or add a new name</label><input id="nName" placeholder="Player name">
+    <div class="two" style="margin-top:6px"><input id="nPow" inputmode="decimal" placeholder="Power (M)"><select id="nAl" aria-label="Alliance">${allyOpts(areaOf(c))}</select></div><select id="nGrp" style="margin-top:6px" aria-label="Group">${grpOpts(lastGroup)}</select>
+    <div class="btns"><button class="pri" data-s="new">Place HQ</button></div>`;
+  }
+  $('sbox').innerHTML=h;$('sheet').classList.add('on');
+  if(!m){fillPick();$('sSearch').addEventListener('input',fillPick)}
+}
+function fillPick(){
+  const q=($('sSearch')?.value||'').toLowerCase(),pm=placedMap(),o={yes:0,maybe:1,no:2};
+  const ar=sheetK&&cellMap[sheetK]?areaOf(cellMap[sheetK]):'';const list=st.members.filter(m=>!pm[m.id]&&m.name.toLowerCase().includes(q)).sort((a,b)=>((b.ally===ar&&ar)?1:0)-((a.ally===ar&&ar)?1:0)||(o[a.avail]-o[b.avail])||(b.power||0)-(a.power||0));
+  $('sList').innerHTML=list.length?list.map(m=>{const g=gById(m.group),al=aById(m.ally);return `<button class="pick" data-s="pick" data-id="${m.id}"><span class="d" style="background:${g?g.color:al?al.color:'#777'}"></span><span>${esc(m.name)}${al?' <small style="color:var(--mute)">'+esc(al.name)+'</small>':''}</span><span class="av-${m.avail}" style="font-size:12px">${m.avail==='yes'?'':m.avail==='maybe'?'maybe':'off'}</span><span class="p">${fmtP(m.power)}</span></button>`}).join(''):`<p class="hint">${st.members.length?'Everyone is placed.':'No members yet.'} Add a new name below.</p>`;
+}
+function closeSheet(){$('sheet').classList.remove('on');sheetK=null;sheetH=null;if(previewK){previewK=null;drawHq()}}
+function placeAt(k,id){const pm=placedMap();if(pm[id])delete st.spots[pm[id]];rebuildOcc();if(!canPlace(k)){const ck=snapCenter(k);if(!ck){toast('No room there any more');return false}k=ck}st.spots[k]=id;rebuildOcc();return true}
+$('sheet').addEventListener('click',e=>{
+  if(e.target.id==='sheet'){closeSheet();return}
+  const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s,k=sheetK;
+  if(a==='close')return closeSheet();
+  if((a==='hsave'||a==='hclear')&&!orgOnly())return;
+  if(a==='hsave'){snap();st.holders[sheetH]=$('hName').value.trim();st.holderNote[sheetH]=$('hNote').value.trim();closeSheet();commit();return}
+  if(a==='hclear'){snap();st.holders[sheetH]='';st.holderNote[sheetH]='';closeSheet();commit();return}
+  if(a==='pick'){const pm_=mById(b.dataset.id);if(pm_&&!guard(pm_.ally))return;snap();placeAt(k,b.dataset.id);closeSheet();commit();return}
+  if(a==='new'){const n=$('nName').value.trim();if(!n){$('nName').focus();return}snap();
+    const ex=st.members.find(m=>m.name.toLowerCase()===n.toLowerCase());const pw=parsePower($('nPow').value);lastGroup=$('nGrp').value;
+    const al=$('nAl').value;let m=ex;if(!m){m={id:uid(),name:n,power:isNaN(pw)?null:pw,avail:'yes',group:lastGroup,ally:al,pref:''};st.members.push(m)}else{if(!isNaN(pw))m.power=pw;m.group=lastGroup;if(al)m.ally=al}
+    placeAt(k,m.id);closeSheet();commit();return}
+  const m=mById(st.spots[k]);if(!m)return;
+  if((a==='save'||a==='clear'||a==='move')&&!guard(m.ally))return;
+  if(a==='save'){snap();m.name=$('sName').value.trim()||m.name;const pw=parsePower($('sPow').value);m.power=isNaN(pw)?null:pw;m.avail=$('sAv').value;m.group=$('sGrp').value;m.ally=$('sAl').value;m.pref=$('sPf').value;lastGroup=m.group;closeSheet();commit()}
+  if(a==='clear'){snap();delete st.spots[k];rebuildOcc();closeSheet();commit()}
+  if(a==='move'){closeSheet();setMove(k)}
+});
+$('banX').onclick=()=>setMove(null);
+
+/* ---------- auto place ---------- */
+function autoPlace(all){
+  snap();if(all){st.spots={};rebuildOcc()}
+  const placed=new Set(Object.values(st.spots));
+  const ok=m=>!placed.has(m.id)&&(m.avail==='yes'||(st.includeMaybe&&m.avail==='maybe'));
+  let n=0,miss=0;
+  const take=(m,t,pref)=>{let best=null,bd=1e18,bs=null,bsd=1e18;
+    for(const c of cells){if(c.block||occ[c.k])continue;const d=(c.x-t[0])**2+(c.y-t[1])**2;if(d>=bd&&(!pref||d>=bsd))continue;if(!canPlace(c.k))continue;if(d<bd){bd=d;best=c}if(pref&&pref(c)&&d<bsd){bsd=d;bs=c}}
+    const c=bs||best;if(c){st.spots[c.k]=m.id;flower(c.k).forEach(x=>occ[x]=c.k);placed.add(m.id);n++}else miss++};
+  const byP=(a,b)=>(b.power||0)-(a.power||0);
+  for(const g of st.groups){const t=targetXY(g.target||'cap');const base=g.base&&g.base!=='auto'?g.base:autoBase(g.target);
+    const pref=base.startsWith('a:')?(c=>areaOf(c)===base.slice(2)):(c=>c.side===+base);
+    st.members.filter(m=>m.group===g.id&&ok(m)).sort(byP).forEach(m=>take(m,t,pref))}
+  st.members.filter(m=>(!m.group||!gById(m.group))&&ok(m)).sort(byP).forEach(m=>take(m,[0,0],null));
+  commit();toast(n?`Placed ${n} HQ${n>1?'s':''}`+(miss?` · ${miss} had no room`:''):(miss?'No room left':'Nobody left to place'));
+}
+
+function allianceFill(aid,replace){
+  const A=aById(aid);if(!A)return [0,0,0];
+  const pm0=placedMap();
+  if(replace)for(const m of st.members)if(m.ally===aid&&pm0[m.id])delete st.spots[pm0[m.id]];
+  rebuildOcc();
+  const inA=c=>!c.block&&areaOf(c)===aid;
+  const mySlots=Object.keys(st.slots).filter(k=>st.slots[k]===aid).map(k=>cellMap[k]).filter(Boolean);
+  const L=mySlots.length?{k:-1,n:mySlots.length,centers:mySlots}:lattice(c=>inA(c)&&!occ[c.k]);
+  let cands=L.centers.slice();
+  // also any other free fit in the area, used after the tight lattice runs out
+  const extra=mySlots.length?[]:cells.filter(c=>((3*c.q+c.r)%7+7)%7!==L.k&&inA(c));
+  const pm=placedMap();
+  const ms=st.members.filter(m=>m.ally===aid&&!pm[m.id]&&(m.avail==='yes'||(st.includeMaybe&&m.avail==='maybe')));
+  const rk=m=>m.pref==='front'?0:m.pref==='back'?2:1;
+  ms.sort((a,b)=>rk(a)-rk(b)||(b.power||0)-(a.power||0));
+  let n=0;
+  const pick=(list,key)=>{let best=null,bk=1e18;for(const c of list){const v=key(c);if(v>=bk)continue;if(!canPlace(c.k))continue;best=c;bk=v}return best};
+  for(const m of ms){
+    const T=['cap','t1','t2','t3'].includes(m.pref)?targetXY(m.pref):null;
+    const key=T?(c=>(c.x-T[0])**2+(c.y-T[1])**2):(c=>c.d*1e6+c.x*c.x+c.y*c.y);
+    const c=pick(cands,key)||pick(extra.filter(x=>inA(x)),key);
+    if(!c)break;st.spots[c.k]=m.id;flower(c.k).forEach(x=>occ[x]=c.k);n++;
+  }
+  return [n,ms.length-n,L.n];
+}
+
+function tableMarkup(){
+  if(!st.alliances.length)return '';
+  const N=st.mudR+grassTiles(),w=2*N*W*.94,x0=-w/2,y0=tableTop();
+  const cols=[['Alliance',.27],['Mud',.09],['Grass',.09],['HQs',.09],['Holds',.16],['Note / task',.30]];
+  let xs=[],acc=x0;for(const [,f] of cols){xs.push(acc);acc+=f*w}
+  const holds=a=>HOLD.filter(([t])=>st.holders[t]&&st.holders[t].trim().toLowerCase()===a.name.trim().toLowerCase()).map(x=>x[1].replace('Turret ','T')).join(', ');
+  const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+  let o=`<g font-family="${FONT}"><rect x="${x0-14}" y="${y0-8}" width="${w+28}" height="${tableH()}" rx="14" fill="#1c1813" stroke="#3a3229" stroke-width="2"/>`;
+  o+=cols.map(([l],i)=>`<text x="${(xs[i]+10).toFixed(1)}" y="${y0+28}" font-size="19" font-weight="700" fill="#a99f8f">${l.toUpperCase()}</text>`).join('');
+  let y=y0+TROW,tm=0,tg=0;
+  st.alliances.forEach((a,i)=>{const ct=allyCounts(a.id);tm+=ct.mud;tg+=ct.grass;
+    o+=`<rect x="${x0}" y="${y}" width="${w}" height="${TROW-4}" rx="8" fill="${i%2?'#211c16':'#262019'}"/><rect x="${x0}" y="${y}" width="8" height="${TROW-4}" rx="3" fill="${a.color}"/>`;
+    const ty=y+TROW/2+5;
+    o+=`<circle cx="${xs[0]+26}" cy="${y+TROW/2-2}" r="9" fill="${a.color}"/><text x="${xs[0]+44}" y="${ty+2}" font-size="25" font-weight="800" fill="#fff">${esc(cut(a.name,16))}</text>`;
+    o+=[ct.mud,ct.grass,ct.total].map((v,j)=>`<text x="${(xs[j+1]+10).toFixed(1)}" y="${ty+2}" font-size="25" font-weight="800" fill="${j===2?a.color:'#f3ede2'}">${v}</text>`).join('');
+    o+=`<text x="${(xs[4]+10).toFixed(1)}" y="${ty}" font-size="20" font-weight="600" fill="#f0b43c">${esc(cut(holds(a),18))}</text><text x="${(xs[5]+10).toFixed(1)}" y="${ty}" font-size="20" font-weight="600" fill="#e6dfd2">${esc(cut(a.note||'',38))}</text>`;
+    y+=TROW;});
+  if(st.alliances.length>1)o+=`<text x="${xs[0]+20}" y="${y+TROW/2+6}" font-size="22" font-weight="800" fill="#f0b43c">TOTAL</text>`+[tm,tg,tm+tg].map((v,j)=>`<text x="${(xs[j+1]+10).toFixed(1)}" y="${y+TROW/2+6}" font-size="25" font-weight="800" fill="#f0b43c">${v}</text>`).join('');
+  return o+'</g>';
+}
+function renderTable(){
+  const box=$('atBody');if(box.contains(document.activeElement))return;
+  const info=areaInfo(),pm=placedMap();
+  $('atSum').textContent=`Alliance table · ${st.alliances.length} alliance${st.alliances.length===1?'':'s'}`;
+  let tm=0,tg=0;
+  box.innerHTML=st.alliances.map(a=>{const ct=allyCounts(a.id),placed=st.members.filter(m=>m.ally===a.id&&pm[m.id]).length,p=ct.est&&ct.total?'~':'';tm+=ct.mud;tg+=ct.grass;
+    return `<tr><td><div class="an"><i style="background:${a.color}"></i><input data-tf="name" data-id="${a.id}" id="tn-${a.id}" value="${esc(a.name)}" aria-label="Alliance name"></div></td><td>${p}${ct.mud}</td><td>${p}${ct.grass}</td><td>${p}${ct.total}<small>${placed} placed</small></td><td><input data-tf="note" data-id="${a.id}" id="tt-${a.id}" value="${esc(a.note||'')}" placeholder="Task, e.g. hold Turret 1" aria-label="Note"></td></tr>`}).join('')+(st.alliances.length>1?`<tr class="tot"><td>Total</td><td>${tm}</td><td>${tg}</td><td>${tm+tg}</td><td></td></tr>`:'')||'<tr><td colspan="5" style="color:var(--mute)">No alliances yet. Use Select area on the map to give one an area.</td></tr>';
+}
+$('atBody').addEventListener('change',e=>{const t=e.target,a=aById(t.dataset.id);if(!a)return;if(!guard(a.id)){renderTable();return}snap();if(t.dataset.tf==='name'){const old=a.name;a.name=t.value.trim()||a.name;for(const h in st.holders)if(st.holders[h]===old)st.holders[h]=a.name}else a.note=t.value.trim();t.blur();commit()});
+$('atBody').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('atAdd').onclick=()=>{if(!orgOnly())return;snap();const a=addAlliance();commit();setTimeout(()=>{const i=$('tn-'+a.id);if(i){i.focus();i.select()}},0)};
+$('atable').addEventListener('toggle',()=>{setTimeout(()=>{const r=$('mapwrap').getBoundingClientRect();const ch=vb.w*r.height/r.width,cy=vb.y+vb.h/2;vb.h=ch;vb.y=cy-ch/2;setVB()},0)});
+
+/* ---------- menu ---------- */
+$('mServer').addEventListener('change',e=>{if(!orgOnly()){e.target.value=st.server||'';return}snap();st.server=e.target.value.trim();commit()});
+$('mServer').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+function allySheetHTML(){
+  return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Alliances</h3><p class="meta">Tap a colour to change it. To give an alliance its area, use Select area on the map.</p>
+  ${st.alliances.map(a=>{const ct=allyCounts(a.id);return `<div class="arow"><button class="sw" style="background:${a.color}" data-s="acol" data-id="${a.id}" aria-label="Change colour"></button><input data-s2="aname" data-id="${a.id}" value="${esc(a.name)}" aria-label="Alliance name"><b>${ct.total} HQs</b>${FBM&&isOrg()?`<span class="code">${esc(fbCodes[a.id]||'—')} <button data-s="newcode" data-id="${a.id}">New code</button></span>`:''}<button data-s="adel" data-id="${a.id}" aria-label="Delete">${armed==='a'+a.id?'Sure?':'✕'}</button></div>`}).join('')||'<p class="hint">No alliances yet.</p>'}
+  <div class="addA"><i style="background:${newAllyColor()}"></i><input id="newA" placeholder="Type alliance code" maxlength="24" autocomplete="off"><button class="pri" data-s="aadd">Add</button></div>`;
+}
+function openAllies(){sheetK=null;sheetH=null;$('sbox').innerHTML=allySheetHTML();$('sheet').classList.add('on');$('sbox').dataset.kind='allies'}
+function playersSheetHTML(sel){
+  const pm=placedMap();
+  return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Add players</h3><p class="meta">Paste one player per line: name, arena power, preference (front / back / capital / t1 / t2 / t3). Example: Nova, 152.4, front</p>
+  <label for="pAl">Alliance</label><select id="pAl">${allyOpts(sel)}</select>
+  <label for="pTxt">Players</label><textarea id="pTxt" placeholder="Name, power, preference"></textarea>
+  <div class="btns"><button class="pri" data-s="pimp">Add players</button><button data-s="pfill">Add and auto-fill area</button></div>
+  <p class="hint" style="margin-top:10px">${st.alliances.map(a=>`<span style="color:${a.color}">●</span> ${esc(a.name)}: ${st.members.filter(m=>m.ally===a.id).length} players, ${st.members.filter(m=>m.ally===a.id&&pm[m.id]).length} placed`).join('<br>')}</p>
+  <div class="btns"><button data-s="plist">Open full player list</button></div>`;
+}
+function openPlayers(){sheetK=null;sheetH=null;$('sbox').innerHTML=playersSheetHTML(me||st.alliances[0]?.id||'');if(me)$('pAl').disabled=true;$('sheet').classList.add('on');$('sbox').dataset.kind='players'}
+$('mAllies').onclick=openAllies;$('mPlayers').onclick=openPlayers;
+$('sbox').addEventListener('click',e=>{
+  const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s,id=b.dataset.id;
+  if((a==='acol'||a==='adel')&&!guard(id))return;
+  if(a==='aadd'&&!orgOnly())return;
+  if((a==='pimp'||a==='pfill')&&!guard($('pAl').value))return;
+  if(a==='acol'){snap();const al=aById(id);al.color=nextColor(st.alliances,APAL,al.color);commit();$('sbox').innerHTML=allySheetHTML()}
+  else if(a==='adel'){if(!arm('a'+id)){$('sbox').innerHTML=allySheetHTML();return}snap();st.alliances=st.alliances.filter(x=>x.id!==id);for(const k in st.paint)if(st.paint[k]===id)delete st.paint[k];for(const k in st.slots)if(st.slots[k]===id)delete st.slots[k];st.members.forEach(m=>{if(m.ally===id)m.ally=''});commit();$('sbox').innerHTML=allySheetHTML()}
+  else if(a==='aadd'){const n=$('newA').value.trim();if(!n){$('newA').focus();return}if(st.alliances.some(x=>x.name.toLowerCase()===n.toLowerCase())){toast('That alliance is already in the list');return}snap();addAlliance(n);commit();$('sbox').innerHTML=allySheetHTML();$('newA').focus()}
+  else if(a==='pimp'||a==='pfill'){const t=$('pTxt').value,al=$('pAl').value;if(!t.trim()){$('pTxt').focus();return}snap();const [ad,up]=importBulk(t,al);let msg=`${ad} added · ${up} updated`;
+    if(a==='pfill'&&al){const [n,miss]=allianceFill(al,true);msg+=` · placed ${n}`+(miss?`, ${miss} did not fit`:'')}
+    commit();$('sbox').innerHTML=playersSheetHTML(al);toast(msg)}
+  else if(a==='plist'){closeSheet();tab='members';$('panel').classList.add('open');renderPanel()}
+},true);
+$('sbox').addEventListener('change',e=>{const t=e.target;if(t.dataset.s2==='aname'){const al=aById(t.dataset.id);if(!al||!guard(al.id))return;snap();const old=al.name;al.name=t.value.trim()||al.name;for(const h in st.holders)if(st.holders[h]===old)st.holders[h]=al.name;commit()}});
+$('sbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newA'){e.preventDefault();$('sbox').querySelector('[data-s=aadd]').click()}});
+
+/* ---------- who am I editing as (soft lock) ---------- */
+let me='';try{me=localStorage.getItem('capplan.me')||''}catch(e){}
+const FBM=!!(window.FIREBASE_CONFIG&&window.firebase);
+let signedAs=null,fbAuth=null,fbCodes={},ORG_EMAIL='organizer@cosmosaura-capital.app';
+const viewer=()=>FBM&&!signedAs;
+const isOrg=()=>FBM?signedAs==='org':!me;
+const mine=id=>FBM?(signedAs==='org'||(!!signedAs&&signedAs===id)):(!me||me===id);
+function guard(id){if(mine(id))return true;if(viewer()){toast('View only. Tap Sign in to edit your alliance.');return false}toast(FBM?'Your login can change only your own alliance.':`You are editing as ${aById(me)?.name||'one alliance'}. Switch to Organizer to change other alliances.`);return false}
+function orgOnly(){if(isOrg())return true;if(viewer()){toast('View only. Tap Sign in to edit.');return false}toast(FBM?'Only the organizer can change this.':'Only the organizer can change this. Switch “Editing as” to Organizer.');return false}
+function renderMe(){if(FBM){$('mMe').style.display='none';const b=$('mSign');b.style.display='';b.textContent=signedAs==='org'?'Organizer ✓':signedAs?(aById(signedAs)?.name||'…')+' ✓':'Sign in';document.querySelector('#mtools [data-mode=block]').style.display=isOrg()?'':'none';return}const s=$('mMe');s.innerHTML='<option value="">Organizer (all)</option>'+st.alliances.map(a=>`<option value="${a.id}">Editing as ${esc(a.name)}</option>`).join('');if(me&&!aById(me))me='';s.value=me;document.querySelector('#mtools [data-mode=block]').style.display=isOrg()?'':'none'}
+$('mMe').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('capplan.me',me)}catch(_){}renderMe();render();renderPanel();toast(me?`Editing as ${aById(me).name}: only its area, players and note can change`:'Organizer: you can change everything')});
+
+/* ---------- shared online plan (Claude db) ---------- */
+const SETKEYS=['title','server','mudR','Rt','turBlock','grassRows','showPower','includeMaybe','slices','sliceOff','sliceMud','sliceMap','blockOv','holders','holderNote','groups','fix'];
+let DB=null,remote={settings:undefined,allies:{},rosters:{}},lastSent={},pushT=0,inflight=0,needApply=false,canWrite=true,sharedReady=false,got={s:false,a:false,r:false};
+function setSync(cls,txt){const e=$('sync');e.className='sync '+cls;e.textContent=txt}
+function docsFromState(){
+  const out={},set={};for(const k of SETKEYS)set[k]=st[k]??null;set.paintNone=Object.keys(st.paint).filter(k=>st.paint[k]==='');
+  out['plan/settings']=set;
+  const pa={},sl={};for(const k in st.paint){const v=st.paint[k];if(v)(pa[v]=pa[v]||[]).push(k)}for(const k in st.slots)(sl[st.slots[k]]=sl[st.slots[k]]||[]).push(k);
+  st.alliances.forEach((a,i)=>{out['allies/'+a.id]={name:a.name,color:a.color,note:a.note||'',acct:a.acct||'',order:i,paint:(pa[a.id]||[]).sort(),slots:(sl[a.id]||[]).sort()}});
+  const ro={};const rid=m=>aById(m.ally)?m.ally:'_none';
+  for(const m of st.members){const r=rid(m);(ro[r]=ro[r]||{members:[],spots:{}}).members.push(m)}
+  for(const k in st.spots){const m=mById(st.spots[k]);if(!m)continue;const r=rid(m);(ro[r]=ro[r]||{members:[],spots:{}}).spots[k]=m.id}
+  for(const r in ro)out['rosters/'+r]=ro[r];
+  return out;
+}
+function stateFromRemote(){
+  const s=defaults(),set=remote.settings||{};for(const k of SETKEYS)if(set[k]!==undefined&&set[k]!==null)s[k]=JSON.parse(JSON.stringify(set[k]));
+  s.paint={};(set.paintNone||[]).forEach(k=>s.paint[k]='');s.slots={};s.spots={};s.members=[];
+  const al=Object.entries(remote.allies).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+  s.alliances=al.map(([id,d])=>({id,name:String(d.name||'?'),color:/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'#888888',note:String(d.note||''),acct:String(d.acct||'')}));
+  for(const [id,d] of al){(d.paint||[]).forEach(k=>s.paint[k]=id);(d.slots||[]).forEach(k=>s.slots[k]=id)}
+  for(const r in remote.rosters){const d=remote.rosters[r];(d.members||[]).forEach(m=>s.members.push(JSON.parse(JSON.stringify(m))));Object.assign(s.spots,d.spots||{})}
+  return norm(s);
+}
+const remoteEmpty=()=>!remote.settings&&!Object.keys(remote.allies).length&&!Object.keys(remote.rosters).length;
+function stamp(){const d=docsFromState();lastSent={};for(const p in d)lastSent[p]=JSON.stringify(d[p])}
+function applyRemote(){
+  if(pushT||inflight){needApply=true;return}
+  needApply=false;if(remoteEmpty())return;
+  const keepVB={...vb};st=stateFromRemote();buildCells();ensureSlots();stamp();save();
+  render();vb=keepVB;setVB();renderPanel();
+}
+function schedulePush(){if(!DB||!sharedReady)return;clearTimeout(pushT);pushT=setTimeout(()=>{pushT=0;pushNow()},600);setSync('busy','Saving…')}
+async function pushNow(){
+  if(!canWrite){setSync('ro','View only');return}
+  const d=docsFromState(),jobs=[];
+  for(const p in d){const s=JSON.stringify(d[p]);if(lastSent[p]!==s)jobs.push([p,s,d[p]])}
+  for(const p in lastSent)if(!(p in d))jobs.push([p,null,null]);
+  if(!jobs.length){setSync('live','● Live');if(needApply)applyRemote();return}
+  if(viewer()){toast('View only. Tap Sign in to save changes.');needApply=true;setSync('ro','View only');applyRemote();return}
+  inflight++;
+  try{
+    let denied=0;
+    for(const [p,s,body] of jobs){try{if(body===null){await DB.doc(p).delete();delete lastSent[p]}else{await DB.doc(p).set(body);lastSent[p]=s}}catch(e){if(e&&e.code==='permission-denied'){denied++;needApply=true}else throw e}}
+    if(denied)toast('Some changes were not allowed for your login and were undone.');
+    setSync('live','● Live · saved');
+  }catch(e){
+    if(e&&(e.code==='invalid_argument'||e.code==='not_granted')){canWrite=false;setSync('ro','View only');toast('You can view this plan but not save. Ask the organizer to invite you as an Editor.')}
+    else if(e&&e.code==='quota_exceeded'){setSync('ro','Storage full');toast('The shared plan storage is full.')}
+    else{setSync('busy','Retrying…');setTimeout(pushNow,3000)}
+  }
+  inflight--;if(!inflight&&needApply)applyRemote();
+}
+function checkReady(){
+  if(sharedReady||!(got.s&&got.a&&got.r))return;
+  sharedReady=true;clearTimeout(loadT);
+  if(remoteEmpty()){
+    stamp();lastSent={};// nothing on the server yet
+    const hasLocal=st.alliances.length||st.members.length||Object.keys(st.paint).length;
+    if(hasLocal){$('shareMsg').textContent='The shared plan is empty. Upload the plan on this device so everyone sees it.';$('shareBar').classList.add('on')}
+    setSync('live','● Live');
+  }else{applyRemote();setSync('live','● Live')}
+}
+let loadT=0;
+function resolveSigned(){
+  const u=fbAuth&&fbAuth.currentUser;
+  const prev=signedAs;
+  signedAs=!u?null:(u.email===ORG_EMAIL?'org':(st.alliances.find(a=>a.acct&&a.acct===u.email)?.id||null));
+  if(prev!==signedAs){if(signedAs==='org')subCodes();renderMe();render();renderPanel()}
+}
+let codesUnsub=null;
+function subCodes(){if(codesUnsub||!DB)return;codesUnsub=DB.doc('admin/codes').onSnapshot(s=>{fbCodes=(s.exists&&s.data().codes)||{};if($('sbox').dataset.kind==='allies'&&$('sheet').classList.contains('on'))$('sbox').innerHTML=allySheetHTML()},()=>{})}
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(6));for(const x of r)s+=A[x%A.length];return s}
+let secApp=null;
+async function provision(a){
+  const code=genCode(),email=`a-${a.id}-${genCode().toLowerCase()}@cosmosaura-capital.app`;
+  a.acct=email;fbCodes={...fbCodes,[a.id]:code};
+  try{
+    if(!secApp)secApp=firebase.initializeApp(window.FIREBASE_CONFIG,'provision');
+    await secApp.auth().createUserWithEmailAndPassword(email,code);await secApp.auth().signOut();
+    await DB.doc('admin/codes').set({codes:fbCodes});
+    if($('sheet').classList.contains('on')&&$('sbox').dataset.kind==='allies')$('sbox').innerHTML=allySheetHTML();
+    toast(`${a.name} passcode: ${code}. Share it with their warlord.`);
+  }catch(e){toast('Could not create the alliance login. Check Email/Password sign-in is enabled in Firebase.')}
+}
+function signSheetHTML(){
+  if(signedAs)return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Signed in</h3><p class="meta">You are editing as <b>${signedAs==='org'?'Organizer (everything)':esc(aById(signedAs)?.name||'')}</b>.</p><div class="btns"><button data-s="sout">Sign out</button></div>`;
+  return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Sign in to edit</h3><p class="meta">Anyone can view the plan. Warlords sign in with their alliance passcode from the organizer and can change only their own alliance.</p>
+  <label for="sgWho">I am</label><select id="sgWho"><option value="org">Organizer</option>${st.alliances.filter(a=>a.acct).map(a=>`<option value="${a.id}">${esc(a.name)} warlord</option>`).join('')}</select>
+  <label for="sgCode">Passcode</label><input id="sgCode" type="password" autocomplete="current-password" placeholder="Passcode">
+  <div class="btns"><button class="pri" data-s="sin">Sign in</button></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mute)">First time: create the organizer passcode</summary><p class="hint">Do this once, before sharing the link. Use at least 6 characters and keep it private.</p><input id="sgNew" type="password" autocomplete="new-password" placeholder="New organizer passcode"><div class="btns"><button data-s="sorg">Create organizer passcode</button></div></details>`;
+}
+function openSign(){sheetK=null;sheetH=null;$('sbox').dataset.kind='sign';$('sbox').innerHTML=signSheetHTML();$('sheet').classList.add('on')}
+async function initFirebase(){
+  setSync('busy','Connecting…');
+  try{firebase.initializeApp(window.FIREBASE_CONFIG)}catch(e){}
+  DB=firebase.firestore();fbAuth=firebase.auth();
+  fbAuth.onAuthStateChanged(()=>resolveSigned());
+  $('mSign').onclick=openSign;
+  $('sbox').addEventListener('click',async e=>{
+    const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s;
+    if(a==='sin'){const who=$('sgWho').value,code=$('sgCode').value;if(!code){$('sgCode').focus();return}
+      const email=who==='org'?ORG_EMAIL:aById(who)?.acct;try{await fbAuth.signInWithEmailAndPassword(email,code);closeSheet();resolveSigned();toast('Signed in')}catch(err){toast('Wrong passcode')}}
+    if(a==='sorg'){const code=$('sgNew').value;if(code.length<6){toast('Use at least 6 characters');return}try{await fbAuth.createUserWithEmailAndPassword(ORG_EMAIL,code);closeSheet();resolveSigned();toast('Organizer passcode created. You can edit everything now.')}catch(err){toast(err&&err.code==='auth/email-already-in-use'?'The organizer passcode already exists. Sign in instead.':'Could not create it. Check Email/Password sign-in is enabled.')}}
+    if(a==='sout'){await fbAuth.signOut();if(codesUnsub){codesUnsub();codesUnsub=null}fbCodes={};closeSheet();resolveSigned();toast('Signed out')}
+    if(a==='newcode'){const al=aById(b.dataset.id);if(!al||!orgOnly())return;snap();await provision(al);commit()}
+  });
+  window.__push=schedulePush;
+  loadT=setTimeout(()=>{if(!sharedReady)setSync('ro','Offline · saved on this device')},10000);
+  const err=e=>{setSync('ro','Cannot reach the plan')};
+  DB.doc('plan/settings').onSnapshot(s=>{remote.settings=s.exists?s.data():null;if(!s.metadata.fromCache)got.s=true;sharedReady?applyRemote():checkReady()},err);
+  DB.collection('allies').onSnapshot(q=>{remote.allies={};q.docs.forEach(d=>{remote.allies[d.id]=d.data()});if(!q.metadata.fromCache)got.a=true;sharedReady?applyRemote():checkReady();resolveSigned()},err);
+  DB.collection('rosters').onSnapshot(q=>{remote.rosters={};q.docs.forEach(d=>{remote.rosters[d.id]=d.data()});if(!q.metadata.fromCache)got.r=true;sharedReady?applyRemote():checkReady()},err);
+}
+async function initShared(){
+  if(FBM)return initFirebase();
+  const use=window.claude&&window.claude.use;if(!use)return;
+  setSync('busy','Connecting…');
+  DB=await window.claude.use('db').catch(()=>null);
+  if(!DB){setSync('','Local');return}
+  window.__push=schedulePush;
+  loadT=setTimeout(()=>{if(!sharedReady)setSync('ro','Offline · saved on this device')},10000);
+  const err=e=>{if(e&&e.code==='revoked')setSync('ro','Disconnected')};
+  DB.doc('plan/settings').onSnapshot(s=>{remote.settings=s.exists?s.data():null;if(!s.metadata.fromCache)got.s=true;sharedReady?applyRemote():checkReady()},err);
+  DB.collection('allies').onSnapshot(q=>{remote.allies={};q.docs.forEach(d=>{remote.allies[d.id]=d.data()});if(!q.metadata.fromCache)got.a=true;sharedReady?applyRemote():checkReady()},err);
+  DB.collection('rosters').onSnapshot(q=>{remote.rosters={};q.docs.forEach(d=>{remote.rosters[d.id]=d.data()});if(!q.metadata.fromCache)got.r=true;sharedReady?applyRemote():checkReady()},err);
+}
+$('shareUp').onclick=()=>{if(FBM&&!isOrg()){openSign();toast('Sign in as organizer first');return}$('shareBar').classList.remove('on');lastSent={};schedulePush();toast('Uploading your plan for everyone…')};
+const LOGO_URI='data:image/webp;base64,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';
+/* ---------- panel ---------- */
+const pb=$('pbody');let filtA='',openR='';
+pb.addEventListener('toggle',e=>{const d=e.target.dataset&&e.target.dataset.ar;if(d){if(e.target.open)openR=d;else if(openR===d)openR=''}},true);
+function renderPanel(){
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  const ae=document.activeElement,keep=ae&&pb.contains(ae)&&ae.id;
+  pb.innerHTML=({members:membersHTML,groups:groupsHTML,areas:areasHTML,setup:setupHTML,share:shareHTML})[tab]();
+  if(keep&&$(keep))$(keep).focus();
+}
+function membersHTML(){
+  const pm=placedMap();let list=[...st.members].sort((a,b)=>(b.power||0)-(a.power||0));
+  const all=list.length,rank={};list.forEach((m,i)=>rank[m.id]=i+1);
+  if(filtA)list=list.filter(m=>filtA==='__none'?!aById(m.ally):m.ally===filtA);
+  if(filt==='un')list=list.filter(m=>!pm[m.id]&&m.avail!=='no');else if(filt==='pl')list=list.filter(m=>pm[m.id]);else if(filt==='off')list=list.filter(m=>m.avail!=='yes');
+  return `<h3>Roster</h3><p class="hint">Sorted by arena power. Tap availability to cycle it. Tap a spot code to find it on the map.</p>
+  <div class="addrow"><input id="aName" placeholder="Member name"><input id="aPow" inputmode="decimal" placeholder="Power M"><button class="pri" data-act="add">Add</button></div>
+  <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mute)">Paste a roster from chat or a sheet</summary>
+  <p class="hint">One player per line: name, arena power, preference (front / back / capital / t1 / t2 / t3), availability (yes / maybe / no), group. Only the name is required. Existing names get updated. Players go into the alliance chosen above.</p>
+  <textarea id="bulk" placeholder="Name, power, yes/maybe/no, group"></textarea>
+  <div class="btnrow"><button class="pri" data-act="import">Import</button></div></details>
+  <select id="mAlly" style="margin-top:10px" aria-label="Show alliance"><option value="">All alliances</option>${st.alliances.map(a=>`<option value="${a.id}"${filtA===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}<option value="__none"${filtA==='__none'?' selected':''}>No alliance</option></select>
+  <div class="seg">${[['all','All '+all],['un','Not placed'],['pl','Placed'],['off','Maybe / off']].map(([v,l])=>`<button data-filt="${v}" class="${filt===v?'on':''}">${l}</button>`).join('')}</div>
+  ${list.map(m=>{const k=pm[m.id];return `<div class="mrow"><span class="rk">${rank[m.id]}</span>
+    <input class="nm" data-f="name" data-id="${m.id}" id="n-${m.id}" value="${esc(m.name)}" aria-label="Name">
+    <input class="pw" data-f="power" data-id="${m.id}" id="p-${m.id}" inputmode="decimal" value="${m.power??''}" placeholder="Power" aria-label="Power">
+    <div class="r2"><button class="av-${m.avail}" data-act="av" data-id="${m.id}">${m.avail==='yes'?'Yes':m.avail==='maybe'?'Maybe':'Off'}</button>
+    <select data-f="ally" data-id="${m.id}" id="al-${m.id}" aria-label="Alliance">${allyOpts(m.ally)}</select>
+    <select data-f="group" data-id="${m.id}" id="g-${m.id}" aria-label="Group">${grpOpts(m.group)}</select>
+    <button class="spotb ${k?'set':''}" data-act="goto" data-id="${m.id}">${k?codeOf(k):'—'}</button>
+    <button data-act="del" data-id="${m.id}" aria-label="Delete">${armed==='d'+m.id?'Sure?':'✕'}</button></div></div>`}).join('')||'<p class="hint">No members yet. Add them above or paste a roster.</p>'}`;
+}
+function groupsHTML(){
+  const cnt={},tot={};for(const k in st.spots){const m=mById(st.spots[k]);if(m)cnt[m.group]=(cnt[m.group]||0)+1}st.members.forEach(m=>tot[m.group]=(tot[m.group]||0)+1);
+  const tgt=sel=>[['','No target'],...HOLD,...[1,2,3,4,5,6].map(n=>['s'+n,'Defend side '+n])].map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${esc(l)}</option>`).join('');
+  const base=sel=>[['auto','Base: auto'],...[1,2,3,4,5,6].map(n=>[String(n),'Base: side '+n]),...st.alliances.map(a=>['a:'+a.id,'Base: '+a.name+' area'])].map(([v,l])=>`<option value="${v}"${v===String(sel)?' selected':''}>${esc(l)}</option>`).join('');
+  return `<h3>Auto-place</h3><p class="hint">Places a 7-tile HQ for each available member in their group's base (a side or an alliance area), strongest closest to the target. No-port tiles are skipped.</p>
+  <label class="chk"><input type="checkbox" id="oMaybe" data-o="includeMaybe" ${st.includeMaybe?'checked':''}>Include “maybe” members</label>
+  <div class="btnrow"><button class="pri" data-act="fill">Fill unplaced</button><button data-act="replan">${armed==='replan'?'Tap again to re-plan':'Re-plan all'}</button></div>
+  <h3>Groups</h3>
+  ${st.groups.map(g=>`<div class="grow" style="--c:${g.color}"><button class="sw" data-act="color" data-id="${g.id}" aria-label="Change colour"></button>
+   <input data-gf="name" data-id="${g.id}" id="gn-${g.id}" value="${esc(g.name)}" aria-label="Group name">
+   <button data-act="gdel" data-id="${g.id}" aria-label="Delete group">${armed==='g'+g.id?'Sure?':'✕'}</button>
+   <div class="full"><select data-gf="target" data-id="${g.id}" id="gt-${g.id}" aria-label="Target">${tgt(g.target)}</select><select data-gf="base" data-id="${g.id}" id="gb-${g.id}" aria-label="Base">${base(g.base||'auto')}</select></div>
+   <div class="full" style="grid-template-columns:1fr"><input data-gf="note" data-id="${g.id}" id="go-${g.id}" value="${esc(g.note)}" placeholder="Orders, e.g. TVT at 20:00, hold after capture"></div>
+   <div class="cnt">${cnt[g.id]||0} placed of ${tot[g.id]||0} members</div></div>`).join('')||'<p class="hint">No groups yet.</p>'}
+  <div class="btnrow"><button class="pri" data-act="gadd">Add group</button></div>`;
+}
+function areasHTML(){
+  const aopts=sel=>'<option value="">Unassigned</option>'+st.alliances.map(a=>`<option value="${a.id}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
+  const cap=a=>{const ct=allyCounts(a.id);return ct.total?`${ct.est?'~':''}${ct.total} HQs (${ct.mud} mud, ${ct.grass} grass)`:'No area yet'};
+  const holdsOf=a=>HOLD.filter(([t])=>st.holders[t]&&st.holders[t].trim().toLowerCase()===a.name.trim().toLowerCase()).map(x=>x[1]);
+  const mud=lattice(c=>!c.block&&c.zone==='mud').n,pm=placedMap();
+  return `<h3>Alliances</h3><p class="hint">Give each alliance an area with the <b>Select area</b> tool on the map (or with slices below), paste its roster, then auto-fill. Strongest players go in front, closest to the red zone. The mud fits about ${mud} HQs in total.</p>
+  <label class="chk"><input type="checkbox" id="oMaybe2" data-o="includeMaybe" ${st.includeMaybe?'checked':''}>Include “maybe” players when filling</label>
+  <div class="btnrow"><button class="pri" data-act="afillall">Auto-fill all alliances</button></div>
+  ${st.alliances.map(a=>{const sl=st.sliceMap.map((x,i)=>x===a.id?i+1:0).filter(Boolean),hs=holdsOf(a);return `<div class="grow" style="--c:${a.color}"><button class="sw" data-act="acolor" data-id="${a.id}" aria-label="Change colour"></button>
+   <input data-af="name" data-id="${a.id}" id="an-${a.id}" value="${esc(a.name)}" aria-label="Alliance name">
+   <button data-act="adel" data-id="${a.id}" aria-label="Delete alliance">${armed==='a'+a.id?'Sure?':'✕'}</button>
+   <input class="full" data-af="note" data-id="${a.id}" id="ano-${a.id}" value="${esc(a.note||'')}" placeholder="Task, e.g. hold Turret 1" style="grid-column:1/-1">
+   <div class="cnt">${cap(a)} · ${st.members.filter(m=>m.ally===a.id).length} players, ${st.members.filter(m=>m.ally===a.id&&pm[m.id]).length} placed${sl.length?' · slice '+sl.join(', '):''}${hs.length?' · holds '+hs.join(', '):''}</div>
+   <details class="full" style="grid-template-columns:1fr" data-ar="${a.id}" ${openR===a.id?'open':''}><summary style="cursor:pointer;color:var(--mute)">Roster and auto-fill</summary>
+   <p class="hint">One per line: name, arena power, preference (front / back / capital / t1 / t2 / t3). Example: Nova, 152.4, front</p>
+   <textarea id="ar-${a.id}" placeholder="Name, power, preference"></textarea>
+   <div class="btnrow"><button data-act="aimport" data-id="${a.id}">Add roster</button><button class="pri" data-act="afill" data-id="${a.id}">Auto-fill area</button><button data-act="aclear" data-id="${a.id}">${armed==='ac'+a.id?'Tap again':'Remove its HQs'}</button></div></details></div>`}).join('')||'<p class="hint">No alliances yet.</p>'}
+  <div class="btnrow"><button class="pri" data-act="aadd">Add alliance</button></div>
+  <h3>Slices</h3><p class="hint">Split the map into equal slices and give each one to an alliance. Slice 1 starts at the top-left corner, then clockwise. Use the Select area tool on the map to change any block of tiles.</p>
+  <div class="two"><div><label class="lab" for="slN">Number of slices</label><input id="slN" data-set="slices" type="number" min="1" max="24" value="${st.slices}"></div>
+  <div><label class="lab" for="slO">Rotate (degrees)</label><input id="slO" data-set="sliceOff" type="number" min="-180" max="180" step="5" value="${st.sliceOff}"></div></div>
+  <label class="chk"><input type="checkbox" id="slM" data-o="sliceMud" ${st.sliceMud?'checked':''}>Slices cover the mud too (off = grass only)</label>
+  <div class="sides">${st.sliceMap.map((v,i)=>`<label style="display:block"><span class="lab" style="margin:2px 0">Slice ${i+1}</span><select data-slice="${i}" id="sl-${i}">${aopts(v)}</select></label>`).join('')}</div>
+  <div class="btnrow"><button data-act="clrpaint">${armed==='cp'?'Tap again to clear':'Clear painted tiles ('+Object.keys(st.paint).length+')'}</button></div>
+  <h3>Capital and turrets</h3><p class="hint">Who is responsible for each. You can also tap a turret on the map.</p>
+  <datalist id="allyList2">${st.alliances.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
+  ${HOLD.map(([t,l])=>`<div class="two" style="margin:6px 0"><div><label class="lab" for="h-${t}">${l}</label><input id="h-${t}" data-hold="${t}" list="allyList2" value="${esc(st.holders[t])}" placeholder="Alliance"></div><div><label class="lab" for="hn-${t}">Orders</label><input id="hn-${t}" data-hnote="${t}" value="${esc(st.holderNote[t])}" placeholder="Optional"></div></div>`).join('')}
+  <h3>No-port zones</h3><p class="hint">The red hexagon around the capital, with a turret on three of its corners, plus extra red around each turret. Sizes are in tiles. Fine-tune with the No-port tool on the map.</p>
+  <div class="two"><div><label class="lab" for="bC">Capital to turret (tiles)</label><input id="bC" data-set="Rt" type="number" min="6" max="40" value="${st.Rt}"></div>
+  <div><label class="lab" for="bT">Extra around each turret</label><input id="bT" data-set="turBlock" type="number" min="0" max="10" value="${st.turBlock}"></div></div>
+  <div class="btnrow"><button data-act="clrblock">${armed==='cb'?'Tap again to reset':'Reset hand-marked tiles ('+Object.keys(st.blockOv).length+')'}</button></div>`;
+}
+function setupHTML(){
+  return `<h3>Plan</h3><label class="lab" for="sTitle">Plan title</label><input id="sTitle" data-set="title" value="${esc(st.title)}">
+  <div class="two"><div><label class="lab" for="sR">Mud zone radius (tiles)</label><input id="sR" data-set="mudR" type="number" min="10" max="60" value="${st.mudR}"></div>
+  <div><label class="lab" for="sL">Grass around it (HQ rows)</label><input id="sL" data-set="grassRows" type="number" min="0" max="10" value="${st.grassRows}"></div></div>
+  <p class="hint">The map is drawn in game tiles. Each HQ takes 7 tiles (one tile and the 6 around it). HQ codes: S = side (S1 top, clockwise), R = HQ row counted out from the red no-port edge.</p>
+  <label class="chk"><input type="checkbox" id="sPw" data-o="showPower" ${st.showPower?'checked':''}>Show power on spots</label>
+  <h3>Reset</h3>
+  <div class="btnrow"><button data-act="clearspots">${armed==='cs'?'Tap again to clear':'Clear all HQs'}</button>
+  <button data-act="fresh">${armed==='fr'?'Tap again — wipes everything':'Start fresh'}</button></div>
+  <p class="hint">Plans save in this browser on this device. Use Share → Backup code to move a plan to another device or teammate.</p>`;
+}
+function shareHTML(){
+  return `<h3>Plan text for alliance chat</h3><p class="hint">Turret and capital holders, alliance areas, and each group with every member's spot code.</p>
+  <div class="btnrow"><button class="pri" data-act="text">Make plan text</button><button data-act="copyout">Copy</button></div>
+  <textarea id="out" readonly placeholder="Plan text appears here"></textarea>
+  <h3>Map image</h3><p class="hint">Use <b>HD image</b> at the top to download a sharp picture of the full plan. Or make a preview here and long-press it to save.</p>
+  <div class="btnrow"><button class="pri" data-act="hd">Download HD image</button><button data-act="img">Preview here</button></div><img id="shot" alt="Battle plan map">
+  <h3>Backup code</h3><p class="hint">Copy this code to keep a plan or send it to another planner. Paste a code below to load it.</p>
+  <div class="btnrow"><button data-act="bk">Show backup code</button><button data-act="restore">Load pasted code</button></div>
+  <textarea id="bkt" placeholder="Paste a backup code here"></textarea>`;
+}
+function planText(){
+  const pm=placedMap();let t=`${st.title||'Capital battle plan'}\n`;
+  const hs=HOLD.filter(([k])=>st.holders[k]);if(hs.length)t+='\n'+hs.map(([k,l])=>`${l}: ${st.holders[k]}${st.holderNote[k]?' — '+st.holderNote[k]:''}`).join('\n')+'\n';
+  const as=st.alliances.map(a=>{const ct=allyCounts(a.id);return `${a.name}: ${ct.total} HQs (${ct.mud} mud, ${ct.grass} grass)${a.note?' — '+a.note:''}`});if(as.length)t+=`\nAlliance areas\n`+as.join('\n')+'\n';
+  const line=m=>`  • ${m.name}${m.power?' ('+fmtP(m.power)+')':''} — ${pm[m.id]?codeOf(pm[m.id]):'no spot yet'}${m.avail==='maybe'?' [maybe]':m.avail==='no'?' [off]':''}`;
+  for(const g of st.groups){const ms=st.members.filter(m=>m.group===g.id).sort((a,b)=>(b.power||0)-(a.power||0));if(!ms.length)continue;
+    t+=`\n${g.name} → ${targetLabel(g.target)}${g.note?' — '+g.note:''} (${ms.filter(m=>pm[m.id]).length} HQs)\n`+ms.map(line).join('\n')+'\n'}
+  for(const al of st.alliances){const ms=st.members.filter(m=>!gById(m.group)&&m.ally===al.id).sort((a,b)=>(b.power||0)-(a.power||0));if(ms.length)t+=`\n${al.name} (${ms.filter(m=>pm[m.id]).length} HQs)\n`+ms.map(line).join('\n')+'\n'}
+  const ug=st.members.filter(m=>!gById(m.group)&&!aById(m.ally));if(ug.length)t+=`\nOther players\n`+ug.map(line).join('\n')+'\n';
+  t+=`\nHQ codes: S = side (S1 top, clockwise), R = HQ row counted out from the red no-port edge (R1 is closest).`;
+  return t;
+}
+function exportSVG(sc){sc=sc||2;
+  const B=fitBox(),lw=260,top=56;
+  const cnt={};for(const k in st.spots){const m=mById(st.spots[k]);if(m)cnt[m.group]=(cnt[m.group]||0)+1}
+  const rows=[...HOLD.filter(([t])=>st.holders[t]).map(([t,l])=>[holderColor(st.holders[t]),`${l}: ${st.holders[t]}`,st.holderNote[t]||'']),
+    ...st.groups.map(g=>[g.color,`${g.name} · ${cnt[g.id]||0} HQs`,targetLabel(g.target)+(g.note?' — '+g.note:'')])];
+  let lg=`<g transform="translate(${(B.x+B.w+10).toFixed(1)},${(B.y+8).toFixed(1)})">`;let y=0;
+  rows.forEach(([c,a,b])=>{lg+=`<rect x="0" y="${y}" width="${lw-24}" height="42" rx="7" fill="#1e1a15" stroke="#3a3229"/><rect x="0" y="${y}" width="5" height="42" rx="2" fill="${c}"/><text x="14" y="${y+17}" font-family="${FONT}" font-weight="700" font-size="14" fill="#f3ede2">${esc(a.slice(0,32))}</text><text x="14" y="${y+33}" font-family="${FONT}" font-size="11.5" fill="#c8bda9">${esc(b.slice(0,40))}</text>`;y+=48});
+  lg+='</g>';
+  const W0=B.w+(rows.length?lw:0),H=Math.max(B.h,y+20),X=B.x,Y=B.y-top;
+  const ttl=(st.title||'Capital battle plan')+(st.server?' · Server '+st.server:'');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X.toFixed(1)} ${Y.toFixed(1)} ${W0.toFixed(1)} ${(H+top).toFixed(1)}" width="${Math.round(W0*sc)}" height="${Math.round((H+top)*sc)}"><rect x="${X}" y="${Y}" width="${W0}" height="${H+top}" fill="#14110d"/><image href="${LOGO_URI}" x="${(X+14).toFixed(1)}" y="${(Y+6).toFixed(1)}" width="44" height="48"/><text x="${(X+66).toFixed(1)}" y="${(Y+24).toFixed(1)}" font-family="${FONT}" font-weight="700" font-size="14" letter-spacing="4" fill="#8fe3ff">CØSMØS AURA</text><text x="${(X+66).toFixed(1)}" y="${(Y+50).toFixed(1)}" font-family="${FONT}" font-weight="700" font-size="26" fill="#f3ede2">${esc(ttl)}</text>${fullMarkup()}${lg}</svg>`;
+}
+async function hdImage(){
+  const b=$('bHD');if(b.disabled)return;b.disabled=true;b.textContent='Making…';
+  try{
+    const B=fitBox(),W0=B.w+260,H=B.h+56+Math.max(0,st.groups.length+4-12)*48;
+    const sc=Math.min(4,Math.sqrt(15e6/(W0*H)));
+    const svgTxt=exportSVG(sc);
+    const img=new Image();const url=URL.createObjectURL(new Blob([svgTxt],{type:'image/svg+xml'}));
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});
+    const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;cv.getContext('2d').drawImage(img,0,0);URL.revokeObjectURL(url);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const name=(st.title||'Capital battle plan').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'Capital battle plan';
+    const dl=await (window.claude?.use?.('downloads')??null);
+    if(dl&&blob){try{await dl.save({filename:name+' HD.png',data:blob});toast(`Saved ${cv.width}×${cv.height} image`)}catch(e){if(e&&e.code==='declined')toast('Download cancelled');else showShot(blob,'Saving is not available here. Long-press the image to save it.')}}
+    else showShot(blob,'Long-press (phone) or right-click (computer) the image in Share to save it.');
+  }catch(e){toast('Could not make the image')}
+  b.disabled=false;b.textContent='HD image';
+}
+function showShot(blob,msg){tab='share';$('panel').classList.add('open');renderPanel();const out=$('shot');out.src=URL.createObjectURL(blob);out.style.display='block';toast(msg)}
+function makeImage(){
+  const s=exportSVG(),url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s),img=new Image(),out=$('shot');
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);out.src=c.toDataURL('image/png')}catch(e){out.src=url}out.style.display='block'};
+  img.onerror=()=>{out.src=url;out.style.display='block'};img.src=url;
+}
+function importBulk(txt,ally){
+  let add=0,upd=0;
+  for(const ln of txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)){
+    let tk=ln.split(/\t|;|\||,\s+|,(?=\D)|\s{2,}/).map(s=>s.trim()).filter(Boolean);
+    if(tk.length===1){const mm=ln.match(/^(.+?)\s+(\d[\d.,]*\s*[kmbKMB]?)(?:\s+(.+))?$/);if(mm)tk=[mm[1],mm[2],...(mm[3]?mm[3].split(/\s+/):[])]}
+    const name=tk[0];if(!name)continue;let power=NaN,avail=null,group=null,pref=null;
+    for(const t of tk.slice(1)){const l=t.toLowerCase();
+      const pl=l.replace(/\s+/g,'');if(/^(front|frontline|fl)$/.test(pl))pref='front';else if(/^(back|backline|bl|rear)$/.test(pl))pref='back';else if(/^(cap|capital)$/.test(pl))pref='cap';else if(/^(t|turret)[123]$/.test(pl))pref='t'+pl.slice(-1);else
+      if(/^(y|yes|in|ok|available)$/.test(l))avail='yes';else if(/^(m|maybe|\?)$/.test(l))avail='maybe';else if(/^(n|no|off|out)$/.test(l))avail='no';
+      else if(!isNaN(parsePower(t))&&isNaN(power))power=parsePower(t);
+      else{const g=st.groups.find(g=>g.name.toLowerCase()===l)||(/^g(roup)?\s*\d+$/.test(l)?st.groups[+l.replace(/\D/g,'')-1]:null);if(g)group=g.id}}
+    let m=st.members.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    if(m){if(!isNaN(power))m.power=power;if(avail)m.avail=avail;if(group)m.group=group;if(pref)m.pref=pref;if(ally)m.ally=ally;upd++}
+    else{st.members.push({id:uid(),name,power:isNaN(power)?null:power,avail:avail||'yes',group:group||'',ally:ally||'',pref:pref||''});add++}
+  }
+  return [add,upd];
+}
+function nextColor(list,pal,cur){const used=list.map(x=>x.color);let i=pal.indexOf(cur);for(let j=1;j<=pal.length;j++){const c=pal[(i+j)%pal.length];if(!used.includes(c))return c}return pal[(i+1)%pal.length]}
+pb.addEventListener('click',e=>{
+  const f=e.target.closest('[data-filt]');if(f){filt=f.dataset.filt;renderPanel();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(['aimport','afill','aclear','acolor','adel'].includes(a)&&!guard(id))return;
+  if(['afillall','aadd','clrpaint','clrblock','clearspots','fresh','restore','replan','gadd','gdel','color'].includes(a)&&!orgOnly())return;
+  if((a==='del'||a==='av')&&!guard(mById(id)?.ally))return;
+  const two=(key)=>{if(!arm(key)){renderPanel();return false}return true};
+  if(a==='add'){const n=$('aName').value.trim();if(!n){$('aName').focus();return}snap();const pw=parsePower($('aPow').value);
+    const ex=st.members.find(m=>m.name.toLowerCase()===n.toLowerCase());if(ex){if(!isNaN(pw))ex.power=pw}else st.members.push({id:uid(),name:n,power:isNaN(pw)?null:pw,avail:'yes',group:''});
+    commit();$('aName').focus();return}
+  if(a==='import'){const t=$('bulk').value;if(!t.trim())return;snap();const [ad,up]=importBulk(t,filtA&&filtA!=='__none'?filtA:'');commit();toast(`${ad} added · ${up} updated`);return}
+  if(a==='av'){snap();const m=mById(id);m.avail={yes:'maybe',maybe:'no',no:'yes'}[m.avail];commit();return}
+  if(a==='goto'){const k=placedMap()[id];if(!k){toast('Not on the map yet — tap an open tile to place');return}if(innerWidth<900)$('panel').classList.remove('open');centerOn(cellMap[k]);flashK=k;render();setTimeout(()=>{flashK=null;render()},1600);return}
+  if(a==='del'){if(!two('d'+id))return;snap();st.members=st.members.filter(m=>m.id!==id);for(const k in st.spots)if(st.spots[k]===id)delete st.spots[k];commit();return}
+  if(a==='fill')return autoPlace(false);
+  if(a==='replan'){if(!two('replan'))return;return autoPlace(true)}
+  if(a==='color'){snap();const g=gById(id);g.color=nextColor(st.groups,PAL,g.color);commit();return}
+  if(a==='gdel'){if(!two('g'+id))return;snap();st.groups=st.groups.filter(g=>g.id!==id);st.members.forEach(m=>{if(m.group===id)m.group=''});commit();return}
+  if(a==='gadd'){if(st.groups.length>=10){toast('Ten groups is the limit');return}snap();st.groups.push({id:uid(),name:'Group '+(st.groups.length+1),color:nextColor(st.groups,PAL,PAL[PAL.length-1]),base:'auto',target:'',note:''});commit();return}
+  if(a==='aimport'){const t=$('ar-'+id).value;if(!t.trim())return;snap();const [ad,up]=importBulk(t,id);commit();toast(`${ad} added · ${up} updated`);return}
+  if(a==='afill'){snap();const [n,miss,capN]=allianceFill(id,true);commit();toast(`${aById(id).name}: placed ${n}`+(miss?` · ${miss} did not fit (area fits ~${capN})`:''));return}
+  if(a==='afillall'){snap();let tn=0,tm=0;for(const al of st.alliances){const [n,miss]=allianceFill(al.id,true);tn+=n;tm+=miss}commit();toast(`Placed ${tn} HQs`+(tm?` · ${tm} did not fit`:''));return}
+  if(a==='aclear'){if(!two('ac'+id))return;snap();const pm=placedMap();for(const m of st.members)if(m.ally===id&&pm[m.id])delete st.spots[pm[m.id]];rebuildOcc();commit();return}
+  if(a==='aadd'){if(st.alliances.length>=60){toast('60 alliances is the limit');return}snap();const na=addAlliance();if(!paintVal)paintVal=na.id;commit();setTimeout(()=>{$('an-'+na.id)?.select()},0);return}
+  if(a==='acolor'){snap();const al=aById(id);al.color=nextColor(st.alliances,APAL,al.color);commit();return}
+  if(a==='adel'){if(!two('a'+id))return;snap();st.alliances=st.alliances.filter(x=>x.id!==id);st.sliceMap=st.sliceMap.map(x=>x===id?'':x);for(const k in st.paint)if(st.paint[k]===id)delete st.paint[k];for(const g of st.groups)if(g.base==='a:'+id)g.base='auto';if(paintVal===id)paintVal=st.alliances[0]?.id||'';commit();return}
+  if(a==='clrpaint'){if(!two('cp'))return;snap();st.paint={};st.slots={};commit();return}
+  if(a==='clrblock'){if(!two('cb'))return;snap();st.blockOv={};refreshBlocks();commit();return}
+  if(a==='clearspots'){if(!two('cs'))return;snap();st.spots={};rebuildOcc();commit();toast('All HQs cleared');return}
+  if(a==='fresh'){if(!two('fr'))return;snap();st=defaults();buildCells();commit();fit();toast('Fresh plan');return}
+  if(a==='text'){$('out').value=planText();return}
+  if(a==='copyout'){const t=$('out').value||planText();$('out').value=t;navigator.clipboard?.writeText(t).then(()=>toast('Plan text copied'),()=>{$('out').select();toast('Select and copy the text')});return}
+  if(a==='img')return makeImage();
+  if(a==='hd')return hdImage();
+  if(a==='bk'){const c=JSON.stringify(st);$('bkt').value=c;navigator.clipboard?.writeText(c).then(()=>toast('Backup code copied'),()=>{$('bkt').select()});return}
+  if(a==='restore'){try{const s=JSON.parse($('bkt').value);if(!s.groups||!s.members)throw 0;snap();st=norm(s);buildCells();commit();fit();toast('Plan loaded')}catch(_){toast('That code could not be read')}return}
+});
+pb.addEventListener('change',e=>{
+  const t=e.target,id=t.dataset.id;
+  if(t.id==='mAlly'){filtA=t.value;renderPanel();return}
+  const deny=()=>{renderPanel();};
+  if((t.dataset.set&&t.dataset.set!=='title'||t.dataset.slice!=null||t.dataset.hold||t.dataset.hnote||t.dataset.gf||(t.dataset.o&&t.dataset.o!=='showPower'))&&!orgOnly())return deny();
+  if(t.dataset.af&&!guard(id))return deny();
+  if(t.dataset.f&&!guard(mById(id)?.ally))return deny();
+  if(t.dataset.f){const m=mById(id);if(!m)return;snap();if(t.dataset.f==='name')m.name=t.value.trim()||m.name;else if(t.dataset.f==='power'){const p=parsePower(t.value);m.power=isNaN(p)?null:p}else if(t.dataset.f==='ally')m.ally=t.value;else m.group=t.value;commit();return}
+  if(t.dataset.gf){const g=gById(id);snap();g[t.dataset.gf]=t.dataset.gf==='name'?(t.value.trim()||g.name):t.value;commit();return}
+  if(t.dataset.af){const al=aById(id);snap();if(t.dataset.af==='note'){al.note=t.value.trim();commit();return}const old=al.name;al.name=t.value.trim()||al.name;for(const h in st.holders)if(st.holders[h]===old)st.holders[h]=al.name;commit();return}
+  if(t.dataset.slice!=null){snap();st.sliceMap[+t.dataset.slice]=t.value;commit();return}
+  if(t.dataset.hold){snap();st.holders[t.dataset.hold]=t.value.trim();commit();return}
+  if(t.dataset.hnote){snap();st.holderNote[t.dataset.hnote]=t.value.trim();commit();return}
+  if(t.dataset.o){snap();st[t.dataset.o]=t.checked;commit();return}
+  if(t.dataset.set){snap();const k=t.dataset.set;
+    if(k==='title')st.title=t.value;
+    else{const lim={mudR:[10,60],grassRows:[0,10],Rt:[6,40],turBlock:[0,10],slices:[1,24],sliceOff:[-180,180]}[k];const v=Math.round(+t.value);st[k]=Math.max(lim[0],Math.min(lim[1],isNaN(v)?lim[0]:v));
+      if(k==='slices'){while(st.sliceMap.length<st.slices)st.sliceMap.push('');st.sliceMap.length=st.slices}
+      if(k==='Rt'&&st.mudR<st.Rt+4)st.mudR=st.Rt+4;if(k==='mudR'&&st.mudR<st.Rt+4)st.Rt=Math.max(6,st.mudR-4);if(k==='mudR'||k==='grassRows'||k==='Rt'||k==='turBlock'){buildCells();if(k!=='turBlock')fit()}else refreshBlocks()}
+    commit()}
+});
+pb.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='aName'||e.target.id==='aPow')){e.preventDefault();pb.querySelector('[data-act=add]').click()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderPanel()}});
+$('pClose').onclick=()=>$('panel').classList.remove('open');
+$('bPanel').onclick=()=>$('panel').classList.toggle('open');
+$('bFit').onclick=fit;$('bIn').onclick=()=>zoomC(1/1.3);$('bOut').onclick=()=>zoomC(1.3);
+$('bUndo').onclick=()=>{if(!hist.length){toast('Nothing to undo');return}st=JSON.parse(hist.pop());buildCells();commit();toast('Undone')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('sheet').classList.contains('on'))closeSheet();else if(moveFrom)setMove(null)}});
+
+/* ---------- boot ---------- */
+$('tUndo').onclick=()=>$('bUndo').click();
+$('bHD').onclick=hdImage;
+let fitted=false;
+const ro=new ResizeObserver(()=>{const r=$('mapwrap').getBoundingClientRect();if(!r.width||!r.height)return;if(!fitted){fitted=true;fit();return}const ch=vb.w*r.height/r.width,cy=vb.y+vb.h/2;vb.h=ch;vb.y=cy-ch/2;setVB()});
+function start(d){
+  st=(d&&d.st&&d.st.v===4)?norm(d.st):(load()||defaults());
+  buildCells();if(ensureSlots())save();
+  if(innerWidth>=900)$('panel').classList.add('open');else $('legend').open=false;
+  render();renderPanel();ro.observe($('mapwrap'));
+  window.claude?.hot?.snapshot?.(()=>({st}));
+  initShared();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

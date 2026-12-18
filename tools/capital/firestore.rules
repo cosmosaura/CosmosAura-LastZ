@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOrganizer() { return signedIn() && request.auth.token.email == 'organizer@cosmosaura-capital.app'; }
+    function allianceLogin(id) { return get(/databases/$(database)/documents/allies/$(id)).data.acct; }
+
+    // Map settings, no-port tiles, turret holders, groups: everyone reads, only the organizer writes
+    match /plan/{doc} {
+      allow read: if true;
+      allow write: if isOrganizer();
+    }
+
+    // One document per alliance: its area, HQ spots, name, colour, note
+    match /allies/{id} {
+      allow read: if true;
+      allow create, delete: if isOrganizer();
+      allow update: if isOrganizer()
+        || (signedIn() && request.auth.token.email == resource.data.acct
+            && request.resource.data.acct == resource.data.acct);
+    }
+
+    // One roster per alliance: its players and where their HQs sit
+    match /rosters/{id} {
+      allow read: if true;
+      allow write: if isOrganizer()
+        || (signedIn() && exists(/databases/$(database)/documents/allies/$(id))
+            && request.auth.token.email == allianceLogin(id));
+    }
+
+    // Alliance passcodes: only the organizer can see them
+    match /admin/{doc} {
+      allow read, write: if isOrganizer();
+    }
+  }
+}
