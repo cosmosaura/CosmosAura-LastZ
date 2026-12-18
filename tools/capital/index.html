@@ -68,6 +68,7 @@ header .tools button{min-width:40px;padding:0 10px}
   <button id="mAllies">Alliances <span id="mAlN"></span> ▾</button>
   <button id="mPlayers">Players <span id="mPlN"></span></button>
   <select id="mMe" aria-label="Editing as" title="Editing as"><option value="">Organizer (all)</option></select>
+  <button id="mPlans" style="display:none">Plans</button>
   <button id="mSign" style="display:none">Sign in</button>
   <span id="sync" class="sync">Local</span>
   <button id="bPanel">Plan</button>
@@ -766,7 +767,7 @@ const isOrg=()=>FBM?signedAs==='org':!me;
 const mine=id=>FBM?(signedAs==='org'||(!!signedAs&&signedAs===id)):(!me||me===id);
 function guard(id){if(mine(id))return true;if(viewer()){toast('View only. Tap Sign in to edit your alliance.');return false}toast(FBM?'Your login can change only your own alliance.':`You are editing as ${aById(me)?.name||'one alliance'}. Switch to Organizer to change other alliances.`);return false}
 function orgOnly(){if(isOrg())return true;if(viewer()){toast('View only. Tap Sign in to edit.');return false}toast(FBM?'Only the organizer can change this.':'Only the organizer can change this. Switch “Editing as” to Organizer.');return false}
-function renderMe(){if(FBM){$('mMe').style.display='none';const b=$('mSign');b.style.display='';b.textContent=signedAs==='org'?'Organizer ✓':signedAs?(aById(signedAs)?.name||'…')+' ✓':'Sign in';document.querySelector('#mtools [data-mode=block]').style.display=isOrg()?'':'none';return}const s=$('mMe');s.innerHTML='<option value="">Organizer (all)</option>'+st.alliances.map(a=>`<option value="${a.id}">Editing as ${esc(a.name)}</option>`).join('');if(me&&!aById(me))me='';s.value=me;document.querySelector('#mtools [data-mode=block]').style.display=isOrg()?'':'none'}
+function renderMe(){if(FBM){$('mMe').style.display='none';const b=$('mSign');b.style.display='';b.textContent=signedAs==='org'?(isOwner?'Organizer ✓':'Co-organizer ✓'):signedAs?(aById(signedAs)?.name||'…')+' ✓':'Sign in';document.querySelector('#mtools [data-mode=block]').style.display=isOrg()?'':'none';return}const s=$('mMe');s.innerHTML='<option value="">Organizer (all)</option>'+st.alliances.map(a=>`<option value="${a.id}">Editing as ${esc(a.name)}</option>`).join('');if(me&&!aById(me))me='';s.value=me;document.querySelector('#mtools [data-mode=block]').style.display=isOrg()?'':'none'}
 $('mMe').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('capplan.me',me)}catch(_){}renderMe();render();renderPanel();toast(me?`Editing as ${aById(me).name}: only its area, players and note can change`:'Organizer: you can change everything')});
 
 /* ---------- shared online plan (Claude db) ---------- */
@@ -812,7 +813,8 @@ async function pushNow(){
   inflight++;
   try{
     let denied=0;
-    for(const [p,s,body] of jobs){try{if(body===null){await DB.doc(p).delete();delete lastSent[p]}else{await DB.doc(p).set(body);lastSent[p]=s}}catch(e){if(e&&e.code==='permission-denied'){denied++;needApply=true}else throw e}}
+    for(const [p,s,body] of jobs){try{if(body===null){await DB.doc(PP(p)).delete();delete lastSent[p]}else{await DB.doc(PP(p)).set(body);lastSent[p]=s}}catch(e){if(e&&e.code==='permission-denied'){denied++;needApply=true}else throw e}}
+    if(FBM&&isOwner&&planMeta&&(planMeta.name!==st.title||planMeta.server!==(st.server||''))){try{await DB.doc(`plans/${PID}`).set({...planMeta,name:st.title,server:st.server||''})}catch(_){}}
     if(denied)toast('Some changes were not allowed for your login and were undone.');
     setSync('live','● Live · saved');
   }catch(e){
@@ -833,56 +835,110 @@ function checkReady(){
   }else{applyRemote();setSync('live','● Live')}
 }
 let loadT=0;
+const PID=(FBM&&/^#[a-z0-9]{4,24}$/.test(location.hash))?location.hash.slice(1):'';
+const PP=p=>FBM?`plans/${PID}/${p}`:p;
+const DOM='@cosmosaura-capital.app';
+let planMeta=null,isOwner=false;
+if(FBM)ORG_EMAIL=`owner-${PID}${DOM}`;
 function resolveSigned(){
-  const u=fbAuth&&fbAuth.currentUser;
-  const prev=signedAs;
-  signedAs=!u?null:(u.email===ORG_EMAIL?'org':(st.alliances.find(a=>a.acct&&a.acct===u.email)?.id||null));
-  if(prev!==signedAs){if(signedAs==='org')subCodes();renderMe();render();renderPanel()}
+  const u=fbAuth&&fbAuth.currentUser,prev=signedAs;let own=false;
+  if(!u||!PID)signedAs=null;
+  else if(u.email===ORG_EMAIL){signedAs='org';own=true}
+  else if(u.email.startsWith(`co-${PID}-`)){const key=u.email.slice(`co-${PID}-`.length).split('@')[0];signedAs=(planMeta&&planMeta.co&&planMeta.co[key])?'org':null}
+  else signedAs=st.alliances.find(a=>a.acct&&a.acct===u.email)?.id||null;
+  const ch=prev!==signedAs||own!==isOwner;isOwner=own;
+  if(ch){if(signedAs==='org')subCodes();renderMe();render();renderPanel()}
 }
-let codesUnsub=null;
-function subCodes(){if(codesUnsub||!DB)return;codesUnsub=DB.doc('admin/codes').onSnapshot(s=>{fbCodes=(s.exists&&s.data().codes)||{};if($('sbox').dataset.kind==='allies'&&$('sheet').classList.contains('on'))$('sbox').innerHTML=allySheetHTML()},()=>{})}
+let codesUnsub=null,fbCo={};
+function subCodes(){if(codesUnsub||!DB)return;codesUnsub=DB.doc(PP('admin/codes')).onSnapshot(s=>{const d=(s.exists&&s.data())||{};fbCodes=d.codes||{};fbCo=d.co||{};refreshSheet()},()=>{})}
+function refreshSheet(){if(!$('sheet').classList.contains('on'))return;const k=$('sbox').dataset.kind;if(k==='allies')$('sbox').innerHTML=allySheetHTML();if(k==='sign')$('sbox').innerHTML=signSheetHTML()}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(6));for(const x of r)s+=A[x%A.length];return s}
 let secApp=null;
+async function mkAccount(email,code){if(!secApp)secApp=firebase.initializeApp(window.FIREBASE_CONFIG,'provision');await secApp.auth().createUserWithEmailAndPassword(email,code);await secApp.auth().signOut()}
+async function saveCodes(){await DB.doc(PP('admin/codes')).set({codes:fbCodes,co:fbCo})}
 async function provision(a){
-  const code=genCode(),email=`a-${a.id}-${genCode().toLowerCase()}@cosmosaura-capital.app`;
+  const code=genCode(),email=`a-${PID}-${a.id}-${genCode().toLowerCase()}${DOM}`;
   a.acct=email;fbCodes={...fbCodes,[a.id]:code};
+  try{await mkAccount(email,code);await saveCodes();refreshSheet();toast(`${a.name} passcode: ${code}. Share it with their warlord.`)}
+  catch(e){toast('Could not create the alliance login. Check Email/Password sign-in is enabled in Firebase.')}
+}
+async function addCo(name){
+  const key=genCode().toLowerCase(),code=genCode(),email=`co-${PID}-${key}${DOM}`;
   try{
-    if(!secApp)secApp=firebase.initializeApp(window.FIREBASE_CONFIG,'provision');
-    await secApp.auth().createUserWithEmailAndPassword(email,code);await secApp.auth().signOut();
-    await DB.doc('admin/codes').set({codes:fbCodes});
-    if($('sheet').classList.contains('on')&&$('sbox').dataset.kind==='allies')$('sbox').innerHTML=allySheetHTML();
-    toast(`${a.name} passcode: ${code}. Share it with their warlord.`);
-  }catch(e){toast('Could not create the alliance login. Check Email/Password sign-in is enabled in Firebase.')}
+    await mkAccount(email,code);
+    const co={...(planMeta.co||{}),[key]:name};
+    await DB.doc(`plans/${PID}`).set({...planMeta,co});
+    const emails=Object.keys(co).map(k=>`co-${PID}-${k}${DOM}`);await DB.doc(PP('admin/orgs')).set({emails});
+    fbCo={...fbCo,[key]:code};await saveCodes();toast(`${name} added. Their passcode: ${code}`);refreshSheet();
+  }catch(e){toast('Could not add the co-organizer.')}
+}
+async function removeCo(key){
+  const co={...(planMeta.co||{})};delete co[key];
+  await DB.doc(`plans/${PID}`).set({...planMeta,co});
+  await DB.doc(PP('admin/orgs')).set({emails:Object.keys(co).map(k=>`co-${PID}-${k}${DOM}`)});
+  delete fbCo[key];await saveCodes();toast('Co-organizer removed. Their passcode no longer works.');refreshSheet();
 }
 function signSheetHTML(){
-  if(signedAs)return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Signed in</h3><p class="meta">You are editing as <b>${signedAs==='org'?'Organizer (everything)':esc(aById(signedAs)?.name||'')}</b>.</p><div class="btns"><button data-s="sout">Sign out</button></div>`;
-  return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Sign in to edit</h3><p class="meta">Anyone can view the plan. Warlords sign in with their alliance passcode from the organizer and can change only their own alliance.</p>
-  <label for="sgWho">I am</label><select id="sgWho"><option value="org">Organizer</option>${st.alliances.filter(a=>a.acct).map(a=>`<option value="${a.id}">${esc(a.name)} warlord</option>`).join('')}</select>
+  const coList=Object.entries((planMeta&&planMeta.co)||{});
+  if(signedAs){
+    let h=`<button class="x" data-s="close" aria-label="Close">✕</button><h3>Signed in</h3><p class="meta">Editing <b>${esc(planMeta?.name||'this plan')}</b> as <b>${signedAs==='org'?(isOwner?'Organizer (owner)':'Co-organizer'):esc(aById(signedAs)?.name||'')}</b>.</p>`;
+    if(isOwner)h+=`<h3 style="margin-top:14px">Co-organizers</h3><p class="meta">They can change everything in this plan except this list. Each has their own passcode.</p>
+      ${coList.map(([k,n])=>`<div class="arow" style="grid-template-columns:minmax(0,1fr) auto auto"><b style="color:var(--ink)">${esc(n)}</b><span class="code" style="grid-column:auto">${esc(fbCo[k]||'—')}</span><button data-s="corm" data-id="${k}">${armed==='co'+k?'Sure?':'Remove'}</button></div>`).join('')||'<p class="hint">None yet.</p>'}
+      <div class="addA" style="grid-template-columns:minmax(0,1fr) auto"><input id="coName" placeholder="Co-organizer name" maxlength="30"><button class="pri" data-s="coadd">Add</button></div>`;
+    return h+`<div class="btns"><button data-s="sout">Sign out</button></div>`;
+  }
+  return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Sign in to edit</h3><p class="meta">Anyone can view this plan. Sign in with the passcode you were given to edit it.</p>
+  <label for="sgWho">I am</label><select id="sgWho"><option value="org">Organizer (owner)</option>${coList.map(([k,n])=>`<option value="co:${k}">Co-organizer: ${esc(n)}</option>`).join('')}${st.alliances.filter(a=>a.acct).map(a=>`<option value="${a.id}">${esc(a.name)} warlord</option>`).join('')}</select>
   <label for="sgCode">Passcode</label><input id="sgCode" type="password" autocomplete="current-password" placeholder="Passcode">
-  <div class="btns"><button class="pri" data-s="sin">Sign in</button></div>
-  <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mute)">First time: create the organizer passcode</summary><p class="hint">Do this once, before sharing the link. Use at least 6 characters and keep it private.</p><input id="sgNew" type="password" autocomplete="new-password" placeholder="New organizer passcode"><div class="btns"><button data-s="sorg">Create organizer passcode</button></div></details>`;
+  <div class="btns"><button class="pri" data-s="sin">Sign in</button></div>`;
 }
-function openSign(){sheetK=null;sheetH=null;$('sbox').dataset.kind='sign';$('sbox').innerHTML=signSheetHTML();$('sheet').classList.add('on')}
+function openSign(){if(!PID)return openPlans();sheetK=null;sheetH=null;$('sbox').dataset.kind='sign';$('sbox').innerHTML=signSheetHTML();$('sheet').classList.add('on')}
+let plansList=[];
+function plansSheetHTML(){
+  return `${PID?'<button class="x" data-s="close" aria-label="Close">✕</button>':''}<h3>Capital plans</h3><p class="meta">Each plan has its own map, alliances and passcodes. Organizers can change only their own plan.</p>
+  ${plansList.map(p=>`<button class="pick" data-s="popen" data-id="${p.id}"><span>${esc(p.name||'Untitled plan')}</span>${p.server?`<span class="p">Server ${esc(p.server)}</span>`:''}${p.id===PID?'<span class="p" style="color:var(--gold)">open</span>':''}</button>`).join('')||'<p class="hint">No plans yet.</p>'}
+  <h3 style="margin-top:16px">Create a new plan</h3>
+  <label for="npName">Plan name</label><input id="npName" maxlength="40" placeholder="e.g. Server 715 Capital week 3">
+  <label for="npServer">Server</label><input id="npServer" inputmode="numeric" maxlength="8" placeholder="715">
+  <label for="npCode">Your organizer passcode (6+ characters)</label><input id="npCode" type="password" autocomplete="new-password" placeholder="Keep it private">
+  <div class="btns"><button class="pri" data-s="pnew">Create plan</button></div>`;
+}
+function openPlans(){sheetK=null;sheetH=null;$('sbox').dataset.kind='plans';$('sbox').innerHTML=plansSheetHTML();$('sheet').classList.add('on')}
+function loadPlans(){DB.collection('plans').orderBy('created','desc').limit(60).onSnapshot(q=>{plansList=q.docs.map(d=>({id:d.id,...d.data()}));if($('sheet').classList.contains('on')&&$('sbox').dataset.kind==='plans')$('sbox').innerHTML=plansSheetHTML()},()=>{})}
 async function initFirebase(){
   setSync('busy','Connecting…');
   try{firebase.initializeApp(window.FIREBASE_CONFIG)}catch(e){}
   DB=firebase.firestore();fbAuth=firebase.auth();
   fbAuth.onAuthStateChanged(()=>resolveSigned());
-  $('mSign').onclick=openSign;
+  $('mSign').onclick=openSign;$('mPlans').style.display='';$('mPlans').onclick=openPlans;
+  addEventListener('hashchange',()=>location.reload());
   $('sbox').addEventListener('click',async e=>{
     const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s;
+    if(a==='popen'){if(b.dataset.id!==PID){location.hash=b.dataset.id}else closeSheet()}
+    if(a==='pnew'){const name=$('npName').value.trim(),server=$('npServer').value.trim(),code=$('npCode').value;
+      if(!name){$('npName').focus();return}if(code.length<6){toast('Use at least 6 characters for the passcode');return}
+      const pid=(genCode()+genCode()).toLowerCase().slice(0,10);b.disabled=true;
+      try{await fbAuth.createUserWithEmailAndPassword(`owner-${pid}${DOM}`,code);await DB.doc(`plans/${pid}`).set({name,server,created:Date.now(),co:{}});
+        await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});location.hash=pid}
+      catch(err){b.disabled=false;toast('Could not create the plan. Check Email/Password sign-in is enabled.')}}
     if(a==='sin'){const who=$('sgWho').value,code=$('sgCode').value;if(!code){$('sgCode').focus();return}
-      const email=who==='org'?ORG_EMAIL:aById(who)?.acct;try{await fbAuth.signInWithEmailAndPassword(email,code);closeSheet();resolveSigned();toast('Signed in')}catch(err){toast('Wrong passcode')}}
-    if(a==='sorg'){const code=$('sgNew').value;if(code.length<6){toast('Use at least 6 characters');return}try{await fbAuth.createUserWithEmailAndPassword(ORG_EMAIL,code);closeSheet();resolveSigned();toast('Organizer passcode created. You can edit everything now.')}catch(err){toast(err&&err.code==='auth/email-already-in-use'?'The organizer passcode already exists. Sign in instead.':'Could not create it. Check Email/Password sign-in is enabled.')}}
-    if(a==='sout'){await fbAuth.signOut();if(codesUnsub){codesUnsub();codesUnsub=null}fbCodes={};closeSheet();resolveSigned();toast('Signed out')}
+      const email=who==='org'?ORG_EMAIL:who.startsWith('co:')?`co-${PID}-${who.slice(3)}${DOM}`:aById(who)?.acct;
+      try{await fbAuth.signInWithEmailAndPassword(email,code);closeSheet();resolveSigned();toast('Signed in')}catch(err){toast('Wrong passcode')}}
+    if(a==='sout'){await fbAuth.signOut();if(codesUnsub){codesUnsub();codesUnsub=null}fbCodes={};fbCo={};closeSheet();resolveSigned();toast('Signed out')}
     if(a==='newcode'){const al=aById(b.dataset.id);if(!al||!orgOnly())return;snap();await provision(al);commit()}
+    if(a==='coadd'&&isOwner){const n=$('coName').value.trim();if(!n){$('coName').focus();return}b.disabled=true;await addCo(n)}
+    if(a==='corm'&&isOwner){const k=b.dataset.id;if(!arm('co'+k)){refreshSheet();return}await removeCo(k)}
   });
+  loadPlans();
+  if(!PID){setSync('','No plan open');openPlans();return}
+  try{localStorage.removeItem(KEY)}catch(_){}
   window.__push=schedulePush;
   loadT=setTimeout(()=>{if(!sharedReady)setSync('ro','Offline · saved on this device')},10000);
-  const err=e=>{setSync('ro','Cannot reach the plan')};
-  DB.doc('plan/settings').onSnapshot(s=>{remote.settings=s.exists?s.data():null;if(!s.metadata.fromCache)got.s=true;sharedReady?applyRemote():checkReady()},err);
-  DB.collection('allies').onSnapshot(q=>{remote.allies={};q.docs.forEach(d=>{remote.allies[d.id]=d.data()});if(!q.metadata.fromCache)got.a=true;sharedReady?applyRemote():checkReady();resolveSigned()},err);
-  DB.collection('rosters').onSnapshot(q=>{remote.rosters={};q.docs.forEach(d=>{remote.rosters[d.id]=d.data()});if(!q.metadata.fromCache)got.r=true;sharedReady?applyRemote():checkReady()},err);
+  const err=()=>setSync('ro','Cannot reach the plan');
+  DB.doc(`plans/${PID}`).onSnapshot(s=>{planMeta=s.exists?s.data():null;if(!s.exists&&!s.metadata.fromCache){setSync('ro','Plan not found');openPlans()}resolveSigned();if($('sbox').dataset.kind==='sign')refreshSheet()},err);
+  DB.doc(PP('plan/settings')).onSnapshot(s=>{remote.settings=s.exists?s.data():null;if(!s.metadata.fromCache)got.s=true;sharedReady?applyRemote():checkReady()},err);
+  DB.collection(PP('allies')).onSnapshot(q=>{remote.allies={};q.docs.forEach(d=>{remote.allies[d.id]=d.data()});if(!q.metadata.fromCache)got.a=true;sharedReady?applyRemote():checkReady();resolveSigned()},err);
+  DB.collection(PP('rosters')).onSnapshot(q=>{remote.rosters={};q.docs.forEach(d=>{remote.rosters[d.id]=d.data()});if(!q.metadata.fromCache)got.r=true;sharedReady?applyRemote():checkReady()},err);
 }
 async function initShared(){
   if(FBM)return initFirebase();
@@ -1136,7 +1192,7 @@ $('bHD').onclick=hdImage;
 let fitted=false;
 const ro=new ResizeObserver(()=>{const r=$('mapwrap').getBoundingClientRect();if(!r.width||!r.height)return;if(!fitted){fitted=true;fit();return}const ch=vb.w*r.height/r.width,cy=vb.y+vb.h/2;vb.h=ch;vb.y=cy-ch/2;setVB()});
 function start(d){
-  st=(d&&d.st&&d.st.v===4)?norm(d.st):(load()||defaults());
+  st=(typeof FBM!=='undefined'&&FBM)?defaults():(d&&d.st&&d.st.v===4)?norm(d.st):(load()||defaults());
   buildCells();if(ensureSlots())save();
   if(innerWidth>=900)$('panel').classList.add('open');else $('legend').open=false;
   render();renderPanel();ro.observe($('mapwrap'));
