@@ -12,8 +12,10 @@ service cloud.firestore {
       function isOrg() { return isOwner() || isCo(); }
       function allianceLogin(id) { return get(/databases/$(database)/documents/plans/$(pid)/allies/$(id)).data.acct; }
 
-      // Plan card (name, server, co-organizer names): everyone reads, only its owner writes
-      allow read: if true;
+      // Plan card (name, server, co-organizer names): only its owner writes
+      // Anyone with the plan's link can open it, but nobody can list all plans
+      allow get: if true;
+      allow list: if false;
       allow create: if isOwner();
       allow update, delete: if isOwner();
 

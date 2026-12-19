@@ -881,6 +881,7 @@ function resolveSigned(){
   else if(u.email.startsWith(`co-${PID}-`)){const key=u.email.slice(`co-${PID}-`.length).split('@')[0];signedAs=(planMeta&&planMeta.co&&planMeta.co[key])?'org':null}
   else signedAs=st.alliances.find(a=>a.acct&&a.acct===u.email)?.id||null;
   const ch=prev!==signedAs||own!==isOwner;isOwner=own;
+  if(signedAs==='org'&&planMeta)rememberPlan(PID,planMeta.name,planMeta.server);
   if(ch){if(signedAs==='org')subCodes();renderMe();render();renderPanel()}
 }
 let codesUnsub=null,fbCo={};
@@ -928,9 +929,14 @@ function signSheetHTML(){
 }
 function openSign(){if(!PID)return openPlans();sheetK=null;sheetH=null;$('sbox').dataset.kind='sign';$('sbox').innerHTML=signSheetHTML();$('sheet').classList.add('on')}
 let plansList=[];
+function myPlans(){try{return JSON.parse(localStorage.getItem('capplan.my')||'[]')}catch(e){return []}}
+function rememberPlan(id,name,server){try{const l=myPlans().filter(p=>p.id!==id);l.unshift({id,name:name||'',server:server||''});localStorage.setItem('capplan.my',JSON.stringify(l.slice(0,30)))}catch(e){}}
+function forgetPlan(id){try{localStorage.setItem('capplan.my',JSON.stringify(myPlans().filter(p=>p.id!==id)))}catch(e){}}
 function plansSheetHTML(){
-  return `${PID?'<button class="x" data-s="close" aria-label="Close">✕</button>':''}<h3>Capital plans</h3><p class="meta">Each plan has its own map, alliances and passcodes. Organizers can change only their own plan.</p>
-  ${plansList.map(p=>`<button class="pick" data-s="popen" data-id="${p.id}"><span>${esc(p.name||'Untitled plan')}</span>${p.server?`<span class="p">Server ${esc(p.server)}</span>`:''}${p.id===PID?'<span class="p" style="color:var(--gold)">open</span>':''}</button>`).join('')||'<p class="hint">No plans yet.</p>'}
+  plansList=myPlans();
+  return `${PID?'<button class="x" data-s="close" aria-label="Close">✕</button>':''}<h3>Your plans</h3><p class="meta">Only plans you created or organize on this device are listed here. Nobody else can see this list. Others open a plan only from the link you send them.</p>
+  ${plansList.map(p=>`<div style="display:flex;gap:6px"><button class="pick" style="flex:1" data-s="popen" data-id="${esc(p.id)}"><span>${esc(p.name||'Untitled plan')}</span>${p.server?`<span class="p">Server ${esc(p.server)}</span>`:''}${p.id===PID?'<span class="p" style="color:var(--gold)">open</span>':''}</button><button data-s="pforget" data-id="${esc(p.id)}" aria-label="Remove from this list">✕</button></div>`).join('')||'<p class="hint">No plans on this device yet.</p>'}
+  <label for="npLink">Open a plan from its link</label><div style="display:flex;gap:6px"><input id="npLink" placeholder="Paste the plan link" autocomplete="off"><button data-s="plink">Open</button></div>
   <h3 style="margin-top:16px">Create a new plan</h3>
   <label for="npName">Plan name</label><input id="npName" maxlength="40" placeholder="e.g. Server 715 Capital week 3">
   <label for="npServer">Server</label><input id="npServer" inputmode="numeric" maxlength="8" placeholder="715">
@@ -938,7 +944,7 @@ function plansSheetHTML(){
   <div class="btns"><button class="pri" data-s="pnew">Create plan</button></div>`;
 }
 function openPlans(){sheetK=null;sheetH=null;$('sbox').dataset.kind='plans';$('sbox').innerHTML=plansSheetHTML();$('sheet').classList.add('on')}
-function loadPlans(){DB.collection('plans').orderBy('created','desc').limit(60).onSnapshot(q=>{plansList=q.docs.map(d=>({id:d.id,...d.data()}));if($('sheet').classList.contains('on')&&$('sbox').dataset.kind==='plans')$('sbox').innerHTML=plansSheetHTML()},()=>{})}
+function loadPlans(){}
 async function initFirebase(){
   setSync('busy','Connecting…');
   try{firebase.initializeApp(window.FIREBASE_CONFIG)}catch(e){}
@@ -948,12 +954,14 @@ async function initFirebase(){
   addEventListener('hashchange',()=>location.reload());
   $('sbox').addEventListener('click',async e=>{
     const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s;
+    if(a==='pforget'){forgetPlan(b.dataset.id);$('sbox').innerHTML=plansSheetHTML();return}
+    if(a==='plink'){const m=($('npLink').value||'').match(/#([a-z0-9]{4,24})\s*$/i)||($('npLink').value||'').trim().match(/^([a-z0-9]{4,24})$/i);if(!m){toast('Paste the full plan link (it ends with # and a code)');return}location.hash=m[1].toLowerCase();return}
     if(a==='popen'){if(b.dataset.id!==PID){location.hash=b.dataset.id}else closeSheet()}
     if(a==='pnew'){const name=$('npName').value.trim(),server=$('npServer').value.trim(),code=$('npCode').value;
       if(!name){$('npName').focus();return}if(code.length<6){toast('Use at least 6 characters for the passcode');return}
       const pid=(genCode()+genCode()).toLowerCase().slice(0,10);b.disabled=true;
       try{await fbAuth.createUserWithEmailAndPassword(`owner-${pid}${DOM}`,code);await DB.doc(`plans/${pid}`).set({name,server,created:Date.now(),co:{}});
-        await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});location.hash=pid}
+        await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});rememberPlan(pid,name,server);location.hash=pid}
       catch(err){b.disabled=false;toast('Could not create the plan. Check Email/Password sign-in is enabled.')}}
     if(a==='sin'){const who=$('sgWho').value,code=$('sgCode').value;if(!code){$('sgCode').focus();return}
       const email=who==='org'?ORG_EMAIL:who.startsWith('co:')?`co-${PID}-${who.slice(3)}${DOM}`:aById(who)?.acct;
