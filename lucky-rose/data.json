@@ -1,15 +1,25 @@
 {
   "current": {
-    "week_start": "2026-12-14",
-    "week_end": "2026-12-20",
-    "number": 8,
-    "buff": "+20% Construction Speed",
+    "week_start": "2026-12-21",
+    "week_end": "2026-12-27",
+    "number": 10,
+    "buff": "+10% Troop ATK",
     "duration": "2 hours",
     "source": "lastz.gg",
     "source_url": "https://lastz.gg/guides/lucky-rose",
-    "updated_at": "2026-12-14T03:42:20Z"
+    "updated_at": "2026-12-21T19:47:52Z"
   },
   "history": [
+    {
+      "week_start": "2026-12-21",
+      "week_end": "2026-12-27",
+      "number": 10,
+      "buff": "+10% Troop ATK",
+      "duration": "2 hours",
+      "source": "lastz.gg",
+      "source_url": "https://lastz.gg/guides/lucky-rose",
+      "updated_at": "2026-12-21T19:47:52Z"
+    },
     {
       "week_start": "2026-12-14",
       "week_end": "2026-12-20",
