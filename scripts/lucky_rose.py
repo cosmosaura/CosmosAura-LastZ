@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "lucky-rose" / "data.json"
+CALENDAR = ROOT / "lucky-rose" / "calendar.json"
 # Checked in order; the first one that has this week's number wins.
 SOURCES = [
     "https://lastz.gg/guides/lucky-rose",            # reports in-game verification
@@ -197,6 +198,17 @@ def try_sources(week_start):
             "source_url": url}, problems
 
 
+def calendar_number(week_start):
+    try:
+        weeks = json.loads(CALENDAR.read_text(encoding="utf-8"))["weeks"]
+    except Exception:
+        return None
+    for w in weeks:
+        if w["week_start"] == week_start.isoformat():
+            return int(w["number"])
+    return None
+
+
 def load():
     if DATA.exists():
         return json.loads(DATA.read_text(encoding="utf-8"))
@@ -227,10 +239,19 @@ def main():
             return 1
         result = {"number": int(manual), "source": "manual", "source_url": None}
     else:
-        if cur.get("week_start") == week_start.isoformat() and not force:
+        if cur.get("week_start") == week_start.isoformat() and cur.get("source") != "calendar" and not force:
             log(f"✅ Week of {week_start} already published: {cur['number']}. Nothing to do.")
             return 0
         result, problems = try_sources(week_start)
+        cal = calendar_number(week_start)
+        if result and cal and cal != result["number"]:
+            problems.append(f"trackers say {result['number']} but the rose calendar says {cal}; using the trackers")
+        if not result and cal:
+            log(f"📅 Trackers not updated yet; using the rose calendar: {cal}")
+            result = {"number": cal, "source": "calendar", "source_url": None}
+            if cur.get("week_start") == week_start.isoformat():
+                log("✅ Already published from the calendar; will upgrade once a tracker confirms.")
+                return 0
         for p in problems:
             log(f"⚠️ {p}")
         if not result:

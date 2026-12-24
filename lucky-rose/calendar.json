@@ -1,0 +1,109 @@
+{
+ "note": "Published Lucky Rose calendar (community schedule). The weekly agent still confirms each week against live trackers.",
+ "weeks": [
+  {
+   "week_start": "2026-12-07",
+   "number": 4
+  },
+  {
+   "week_start": "2026-12-14",
+   "number": 8
+  },
+  {
+   "week_start": "2026-12-21",
+   "number": 10
+  },
+  {
+   "week_start": "2026-12-28",
+   "number": 1
+  },
+  {
+   "week_start": "2027-01-04",
+   "number": 5
+  },
+  {
+   "week_start": "2027-01-11",
+   "number": 7
+  },
+  {
+   "week_start": "2027-01-18",
+   "number": 9
+  },
+  {
+   "week_start": "2027-01-25",
+   "number": 2
+  },
+  {
+   "week_start": "2027-02-01",
+   "number": 6
+  },
+  {
+   "week_start": "2027-02-08",
+   "number": 4
+  },
+  {
+   "week_start": "2027-02-15",
+   "number": 8
+  },
+  {
+   "week_start": "2027-02-22",
+   "number": 10
+  },
+  {
+   "week_start": "2027-03-01",
+   "number": 7
+  },
+  {
+   "week_start": "2027-03-08",
+   "number": 8
+  },
+  {
+   "week_start": "2027-03-15",
+   "number": 3
+  },
+  {
+   "week_start": "2027-03-22",
+   "number": 9
+  },
+  {
+   "week_start": "2027-03-29",
+   "number": 1
+  },
+  {
+   "week_start": "2027-04-05",
+   "number": 6
+  },
+  {
+   "week_start": "2027-04-12",
+   "number": 10
+  },
+  {
+   "week_start": "2027-04-19",
+   "number": 4
+  },
+  {
+   "week_start": "2027-04-26",
+   "number": 3
+  },
+  {
+   "week_start": "2027-05-03",
+   "number": 7
+  },
+  {
+   "week_start": "2027-05-10",
+   "number": 5
+  },
+  {
+   "week_start": "2027-05-17",
+   "number": 9
+  },
+  {
+   "week_start": "2027-05-24",
+   "number": 2
+  },
+  {
+   "week_start": "2027-05-31",
+   "number": 6
+  }
+ ]
+}

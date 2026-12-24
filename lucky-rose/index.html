@@ -127,6 +127,38 @@ h2 span{color:var(--blue)}
   background:var(--panel);border:1px solid var(--blue);padding:10px 16px;font-family:var(--mono);font-size:13px;letter-spacing:.08em}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* calendar */
+.kinds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.kind{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted);padding:6px 10px;border:1px solid var(--line);background:rgba(12,16,32,.7)}
+.kind i{width:9px;height:9px;border-radius:2px;background:var(--k)}
+.kind b{color:var(--fg);font-weight:400}
+.calbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;background:transparent;color:var(--muted);border:0;cursor:pointer}
+.seg button[aria-pressed="true"]{background:linear-gradient(100deg,rgba(159,216,240,.18),rgba(201,164,240,.18));color:#fff}
+.calsrc{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em}
+.cal{display:flex;flex-direction:column;gap:22px}
+.mon h3{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--lav);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.mon h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.wks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.wk{position:relative;padding:12px 12px 12px 15px;display:flex;flex-direction:column;gap:4px;min-height:112px;border-left:3px solid var(--k)}
+.wk::before{display:none}
+.wk .dt{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em}
+.wk .n{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;color:var(--k)}
+.wk .b{font-weight:600;font-size:13px;line-height:1.3}
+.wk .t{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em;margin-top:auto}
+.wk .tag{align-self:flex-start;order:-1;margin-bottom:2px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:2px 6px;border:1px solid currentColor}
+.wk.now{border-color:var(--rose);box-shadow:0 0 0 1px var(--rose) inset,0 0 26px rgba(244,211,106,.2)}
+.wk.now .tag{color:var(--rose)}
+.wk.next .tag{color:var(--blue)}
+.wk.past{opacity:.42}
+.wk.past .tag{color:var(--dim)}
+.cal.upcoming .wk.past,.cal.upcoming .mon.allpast{display:none}
+.nextwk{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;text-align:center;margin-top:6px}
+.nextwk b{color:var(--blue);font-weight:400}
+@media (max-width:760px){
+  .wks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:760px){
   .hero{grid-template-columns:1fr}
   .hl{border-right:0;border-top:1px solid var(--line);order:2;padding:20px}
@@ -199,6 +231,7 @@ h2 span{color:var(--blue)}
           <span class="cap">YELLOW ROSES</span>
         </div>
         <div class="count"><span id="countLabel">Next number in</span><b id="countdown">--:--:--</b><span id="resetLocal"></span></div>
+        <div class="nextwk" id="nextWk" hidden></div>
       </div>
       <div class="hl">
         <div class="thead"><span>THIS WEEK</span><span class="chip" id="status"><i></i><span id="statusText">LOADING</span></span></div>
@@ -214,6 +247,22 @@ h2 span{color:var(--blue)}
           <button class="btn" id="share" type="button" hidden><svg><use href="#i-share"/></svg>Share</button>
         </div>
       </div>
+    </section>
+
+    <section>
+      <div class="sh">
+        <div><div class="eyebrow">// Plan ahead</div><h2>Rose <span>calendar</span></h2></div>
+        <p>The lucky number for every week ahead, so you can save speed-ups and time your builds, research and attacks.</p>
+      </div>
+      <div class="kinds" id="kinds"></div>
+      <div class="calbar">
+        <div class="seg" role="group" aria-label="Show weeks">
+          <button type="button" data-v="upcoming" aria-pressed="true">Upcoming</button>
+          <button type="button" data-v="all" aria-pressed="false">All weeks</button>
+        </div>
+        <span class="calsrc">Weeks start Monday at reset · Community schedule, confirmed each week by the tracker</span>
+      </div>
+      <div class="cal upcoming" id="cal"></div>
     </section>
 
     <section>
@@ -250,7 +299,12 @@ h2 span{color:var(--blue)}
 <script>
 const BUFFS={1:["+20% Construction Speed","2 hours"],2:["+15% Troop Load","24 hours"],3:["+30% Gathering Speed","24 hours"],4:["Allied Assist +120s","24 hours"],5:["+20% Research Speed","2 hours"],6:["Allied Assist +120s","24 hours"],7:["+10% Troop ATK","2 hours"],8:["+20% Construction Speed","2 hours"],9:["+20% Research Speed","2 hours"],10:["+10% Troop ATK","2 hours"]};
 const $=id=>document.getElementById(id);
-let DATA=null,RESET_H=2,timer=null;
+let DATA=null,CAL=[],RESET_H=2,timer=null;
+const KIND={1:"build",8:"build",5:"res",9:"res",7:"atk",10:"atk",4:"ally",6:"ally",2:"load",3:"gath"};
+const KC={build:["#9fd8f0","Construction"],res:["#c9a4f0","Research"],atk:["#ff7d8f","Troop ATK"],ally:["#5ccf8f","Allied Assist"],load:["#e2b25c","Troop Load"],gath:["#5fd4c4","Gathering"]};
+const addD=(iso,n)=>new Date(Date.parse(iso+"T00:00:00Z")+n*DAY).toISOString().slice(0,10);
+const calEntry=(iso)=>CAL.find(w=>w.week_start===iso);
+function fromCal(w){const[b,t]=BUFFS[w.number];return{week_start:w.week_start,week_end:addD(w.week_start,6),number:w.number,buff:b,duration:t,source:"calendar",source_url:null,updated_at:null}}
 const DAY=864e5;
 const fmtD=(iso,opt)=>new Date(iso+"T00:00:00Z").toLocaleDateString(undefined,{timeZone:"UTC",...opt});
 const range=(a,b)=>{const sa=fmtD(a,{month:"short",day:"numeric"}),sb=fmtD(b,{month:"short",day:"numeric"});return sa+" – "+sb};
@@ -260,7 +314,9 @@ const isoOf=ms=>new Date(ms).toISOString().slice(0,10);
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),1800)}
 
 function render(){
-  const now=Date.now(),ws=weekStart(now),cur=DATA&&DATA.current,fresh=cur&&cur.week_start===isoOf(ws);
+  const now=Date.now(),ws=weekStart(now);let cur=DATA&&DATA.current;
+  if((!cur||cur.week_start!==isoOf(ws))&&calEntry(isoOf(ws)))cur=fromCal(calEntry(isoOf(ws)));
+  const fresh=cur&&cur.week_start===isoOf(ws);
   const n=cur?cur.number:null;
   $("num").textContent=n??"–";
   $("dial").classList.toggle("stale",!fresh);
@@ -274,8 +330,9 @@ function render(){
     $("dur").textContent="Lasts "+(cur.duration||BUFFS[n][1]);
     $("how").innerHTML=fresh?`Send exactly <b>${n} Yellow Rose${n>1?"s":""}</b> to any player, all in one gift.`:`Last week's number was <b>${n}</b>. This week's will appear here soon.`;
     if(cur.source_url){$("srcLink").href=cur.source_url;$("srcLink").textContent=cur.source}
-    const u=new Date(cur.updated_at);
-    $("updated").textContent="Last updated "+u.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(cur.source==="manual"?" · set by hand":"");
+    if(cur.updated_at){const u=new Date(cur.updated_at);
+    $("updated").textContent="Last updated "+u.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(cur.source==="manual"?" · set by hand":"")}
+    else $("updated").textContent="This week's number is from the rose calendar; the tracker confirms it after reset.";
   }
   // grid
   $("grid").innerHTML=Object.entries(BUFFS).map(([k,[b,t]])=>`<div class="cell frame${+k===n&&fresh?" on":""}"><span class="n">${k}</span><span class="b">${b}</span><span class="t">${t}</span></div>`).join("");
@@ -286,7 +343,26 @@ function render(){
   const next=ws+7*DAY;
   $("resetLocal").textContent="Reset: "+new Date(next).toLocaleString(undefined,{weekday:"long",hour:"2-digit",minute:"2-digit"})+" your time";
   $("share").hidden=!navigator.share;
+  renderCal(isoOf(ws));
 }
+function renderCal(thisWk){
+  if(!CAL.length){$("cal").closest("section").hidden=true;return}
+  const nxt=calEntry(addD(thisWk,7));
+  if(nxt){const[b,t]=BUFFS[nxt.number];$("nextWk").hidden=false;$("nextWk").innerHTML=`Next week: <b>${nxt.number}</b> · ${b}`}
+  // when each buff type comes up next
+  const seen={};CAL.forEach(w=>{const k=KIND[w.number];if(w.week_start>=thisWk&&!seen[k])seen[k]=w});
+  $("kinds").innerHTML=Object.entries(KC).map(([k,[c,l]])=>`<span class="kind" style="--k:${c}"><i></i>${l}${seen[k]?` · <b>${seen[k].week_start===thisWk?"this week":fmtD(seen[k].week_start,{month:"short",day:"numeric"})}</b>`:""}</span>`).join("");
+  const months={};CAL.forEach(w=>{const m=w.week_start.slice(0,7);(months[m]=months[m]||[]).push(w)});
+  $("cal").innerHTML=Object.entries(months).map(([m,ws])=>{
+    const allPast=ws.every(w=>w.week_start<thisWk);
+    return `<div class="mon${allPast?" allpast":""}"><h3>${fmtD(m+"-01",{month:"long",year:"numeric"})}</h3><div class="wks">`+ws.map(w=>{
+      const[b,t]=BUFFS[w.number],c=KC[KIND[w.number]][0],st=w.week_start===thisWk?"now":w.week_start===addD(thisWk,7)?"next":w.week_start<thisWk?"past":"";
+      const tag=st==="now"?"THIS WEEK":st==="next"?"NEXT":st==="past"?"DONE":"";
+      return `<div class="wk frame ${st}" style="--k:${c}">${tag?`<span class="tag">${tag}</span>`:""}<span class="dt">${range(w.week_start,addD(w.week_start,6))}</span><span class="n">${w.number}</span><span class="b">${b}</span><span class="t">${t}</span></div>`}).join("")+`</div></div>`}).join("");
+}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("cal").classList.toggle("upcoming",b.dataset.v==="upcoming")});
 function tick(){
   const now=Date.now(),ws=weekStart(now),next=ws+7*DAY;let s=Math.max(0,Math.floor((next-now)/1000));
   const d=Math.floor(s/86400);s%=86400;const p=v=>String(v).padStart(2,"0");
@@ -296,11 +372,12 @@ function tick(){
 async function load(){
   try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});DATA=await r.json();RESET_H=DATA.reset_utc_hour??2}
   catch(e){$("week").firstChild.nodeValue="Couldn't load the number. Pull to refresh."}
+  try{const c=await fetch("calendar.json?t="+Date.now(),{cache:"no-store"});CAL=(await c.json()).weeks||[]}catch(e){CAL=[]}
   render._stale=0;render();
   // while waiting for the new week's number, look again every 5 minutes
-  clearTimeout(timer);if(DATA&&DATA.current&&DATA.current.week_start!==isoOf(weekStart(Date.now())))timer=setTimeout(load,3e5);
+  clearTimeout(timer);if(DATA&&DATA.current&&DATA.current.week_start!==isoOf(weekStart(Date.now()))&&!calEntry(isoOf(weekStart(Date.now()))))timer=setTimeout(load,3e5);
 }
-function msg(){const c=DATA&&DATA.current;if(!c)return"";
+function msg(){let c=DATA&&DATA.current;const t=isoOf(weekStart(Date.now()));if((!c||c.week_start!==t)&&calEntry(t))c=fromCal(calEntry(t));if(!c)return"";
   return `🌹 **Lucky Rose · ${range(c.week_start,c.week_end)}**\nSend exactly **${c.number}** Yellow Rose${c.number>1?"s":""} in one gift → ${c.buff} (${c.duration})\n${location.href.split("?")[0]}`}
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(msg());toast("COPIED · PASTE IN DISCORD")}catch(e){prompt("Copy this:",msg())}};
 $("share").onclick=()=>navigator.share({title:"Lucky Rose",text:msg()}).catch(()=>{});
