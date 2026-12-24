@@ -6,18 +6,21 @@ service cloud.firestore {
     match /plans/{pid} {
       function signedIn() { return request.auth != null; }
       function email() { return request.auth.token.email; }
-      function isOwner() { return signedIn() && email() == 'owner-' + pid + '@cosmosaura-capital.app'; }
+      function isAdmin() { return signedIn() && email() == 'admin@cosmosaura-capital.app'; }
+      // the admin owns every plan; owner-<plan> logins are from plans made before the admin login existed
+      function isOwner() { return isAdmin() || (signedIn() && email() == 'owner-' + pid + '@cosmosaura-capital.app'); }
       function orgsDoc() { return /databases/$(database)/documents/plans/$(pid)/admin/orgs; }
       function isCo() { return signedIn() && exists(orgsDoc()) && email() in get(orgsDoc()).data.emails; }
       function isOrg() { return isOwner() || isCo(); }
       function allianceLogin(id) { return get(/databases/$(database)/documents/plans/$(pid)/allies/$(id)).data.acct; }
 
       // Plan card (name, server, co-organizer names): only its owner writes
-      // Anyone with the plan's link can open it, but nobody can list all plans
+      // Anyone with the plan's link can open it; only the admin can list all plans
       allow get: if true;
-      allow list: if false;
-      allow create: if isOwner();
-      allow update, delete: if isOwner();
+      allow list: if isAdmin();
+      // only the admin can create or delete plans
+      allow create, delete: if isAdmin();
+      allow update: if isOwner();
 
       // Map settings, no-port tiles, turret holders, groups
       match /plan/{doc} {

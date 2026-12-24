@@ -872,12 +872,12 @@ let loadT=0;
 const PID=(FBM&&/^#[a-z0-9]{4,24}$/.test(location.hash))?location.hash.slice(1):'';
 const PP=p=>FBM?`plans/${PID}/${p}`:p;
 const DOM='@cosmosaura-capital.app';
-let planMeta=null,isOwner=false;
+let planMeta=null,isOwner=false;const MASTER='admin'+DOM;const isMaster=()=>!!(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email===MASTER);
 if(FBM)ORG_EMAIL=`owner-${PID}${DOM}`;
 function resolveSigned(){
   const u=fbAuth&&fbAuth.currentUser,prev=signedAs;let own=false;
   if(!u||!PID)signedAs=null;
-  else if(u.email===ORG_EMAIL){signedAs='org';own=true}
+  else if(u.email===MASTER||u.email===ORG_EMAIL){signedAs='org';own=true}
   else if(u.email.startsWith(`co-${PID}-`)){const key=u.email.slice(`co-${PID}-`.length).split('@')[0];signedAs=(planMeta&&planMeta.co&&planMeta.co[key])?'org':null}
   else signedAs=st.alliances.find(a=>a.acct&&a.acct===u.email)?.id||null;
   const ch=prev!==signedAs||own!==isOwner;isOwner=own;
@@ -923,7 +923,7 @@ function signSheetHTML(){
     return h+`<div class="btns"><button data-s="sout">Sign out</button></div>`;
   }
   return `<button class="x" data-s="close" aria-label="Close">✕</button><h3>Sign in to edit</h3><p class="meta">Anyone can view this plan. Sign in with the passcode you were given to edit it.</p>
-  <label for="sgWho">I am</label><select id="sgWho"><option value="org">Organizer (owner)</option>${coList.map(([k,n])=>`<option value="co:${k}">Co-organizer: ${esc(n)}</option>`).join('')}${st.alliances.filter(a=>a.acct).map(a=>`<option value="${a.id}">${esc(a.name)} warlord</option>`).join('')}</select>
+  <label for="sgWho">I am</label><select id="sgWho"><option value="org">Admin / plan owner</option>${coList.map(([k,n])=>`<option value="co:${k}">Co-organizer: ${esc(n)}</option>`).join('')}${st.alliances.filter(a=>a.acct).map(a=>`<option value="${a.id}">${esc(a.name)} warlord</option>`).join('')}</select>
   <label for="sgCode">Passcode</label><input id="sgCode" type="password" autocomplete="current-password" placeholder="Passcode">
   <div class="btns"><button class="pri" data-s="sin">Sign in</button></div>`;
 }
@@ -932,24 +932,28 @@ let plansList=[];
 function myPlans(){try{return JSON.parse(localStorage.getItem('capplan.my')||'[]')}catch(e){return []}}
 function rememberPlan(id,name,server){try{const l=myPlans().filter(p=>p.id!==id);l.unshift({id,name:name||'',server:server||''});localStorage.setItem('capplan.my',JSON.stringify(l.slice(0,30)))}catch(e){}}
 function forgetPlan(id){try{localStorage.setItem('capplan.my',JSON.stringify(myPlans().filter(p=>p.id!==id)))}catch(e){}}
+let allPlans=null,allUnsub=null;
 function plansSheetHTML(){
-  plansList=myPlans();
-  return `${PID?'<button class="x" data-s="close" aria-label="Close">✕</button>':''}<h3>Your plans</h3><p class="meta">Only plans you created or organize on this device are listed here. Nobody else can see this list. Others open a plan only from the link you send them.</p>
-  ${plansList.map(p=>`<div style="display:flex;gap:6px"><button class="pick" style="flex:1" data-s="popen" data-id="${esc(p.id)}"><span>${esc(p.name||'Untitled plan')}</span>${p.server?`<span class="p">Server ${esc(p.server)}</span>`:''}${p.id===PID?'<span class="p" style="color:var(--gold)">open</span>':''}</button><button data-s="pforget" data-id="${esc(p.id)}" aria-label="Remove from this list">✕</button></div>`).join('')||'<p class="hint">No plans on this device yet.</p>'}
-  <label for="npLink">Open a plan from its link</label><div style="display:flex;gap:6px"><input id="npLink" placeholder="Paste the plan link" autocomplete="off"><button data-s="plink">Open</button></div>
-  <h3 style="margin-top:16px">Create a new plan</h3>
+  const M=isMaster();
+  plansList=M&&allPlans?allPlans:myPlans();
+  let h=`${PID?'<button class="x" data-s="close" aria-label="Close">✕</button>':''}<h3>${M?'All plans':'Your plans'}</h3><p class="meta">${M?'Signed in as admin. You can open, create and delete any plan.':'Only plans you organize on this device are listed. Nobody else can see this list; others open a plan from the link you send them.'}</p>
+  ${plansList.map(p=>`<div style="display:flex;gap:6px"><button class="pick" style="flex:1" data-s="popen" data-id="${esc(p.id)}"><span>${esc(p.name||'Untitled plan')}</span>${p.server?`<span class="p">Server ${esc(p.server)}</span>`:''}${p.id===PID?'<span class="p" style="color:var(--gold)">open</span>':''}</button>${M?`<button data-s="pdel" data-id="${esc(p.id)}" aria-label="Delete plan">${armed==='pd'+p.id?'Delete?':'🗑'}</button>`:`<button data-s="pforget" data-id="${esc(p.id)}" aria-label="Remove from this list">✕</button>`}</div>`).join('')||'<p class="hint">No plans here yet.</p>'}
+  <label for="npLink">Open a plan from its link</label><div style="display:flex;gap:6px"><input id="npLink" placeholder="Paste the plan link" autocomplete="off"><button data-s="plink">Open</button></div>`;
+  if(M)h+=`<h3 style="margin-top:16px">Create a new plan</h3>
   <label for="npName">Plan name</label><input id="npName" maxlength="40" placeholder="e.g. Server 715 Capital week 3">
   <label for="npServer">Server</label><input id="npServer" inputmode="numeric" maxlength="8" placeholder="715">
-  <label for="npCode">Your organizer passcode (6+ characters)</label><input id="npCode" type="password" autocomplete="new-password" placeholder="Keep it private">
-  <p id="npErr" class="hint" style="display:none;color:#f0a090;font-weight:600"></p><div class="btns"><button class="pri" data-s="pnew">Create plan</button></div>`;
+  <p id="npErr" class="hint" style="display:none;color:#f0a090;font-weight:600"></p><div class="btns"><button class="pri" data-s="pnew">Create plan</button><button data-s="aout">Sign out of admin</button></div>`;
+  else h+=`<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--mute)">Admin sign in</summary><p class="hint">Only the CØSMØS AURA admin can create plans.</p><input id="adCode" type="password" autocomplete="current-password" placeholder="Admin passcode"><p id="npErr" class="hint" style="display:none;color:#f0a090;font-weight:600"></p><div class="btns"><button class="pri" data-s="ain">Sign in as admin</button></div></details>`;
+  return h;
 }
+function subAllPlans(){if(allUnsub||!isMaster())return;allUnsub=DB.collection('plans').orderBy('created','desc').limit(100).onSnapshot(q=>{allPlans=q.docs.map(d=>({id:d.id,...d.data()}));if($('sheet').classList.contains('on')&&$('sbox').dataset.kind==='plans')$('sbox').innerHTML=plansSheetHTML()},()=>{})}
 function openPlans(){sheetK=null;sheetH=null;$('sbox').dataset.kind='plans';$('sbox').innerHTML=plansSheetHTML();$('sheet').classList.add('on')}
 function loadPlans(){}
 async function initFirebase(){
   setSync('busy','Connecting…');
   try{firebase.initializeApp(window.FIREBASE_CONFIG)}catch(e){}
   DB=firebase.firestore();fbAuth=firebase.auth();
-  fbAuth.onAuthStateChanged(()=>resolveSigned());
+  fbAuth.onAuthStateChanged(()=>{resolveSigned();if(isMaster())subAllPlans()});
   $('mSign').onclick=openSign;$('mPlans').style.display='';$('mPlans').onclick=openPlans;
   addEventListener('hashchange',()=>location.reload());
   $('sbox').addEventListener('click',async e=>{
@@ -957,18 +961,19 @@ async function initFirebase(){
     if(a==='pforget'){forgetPlan(b.dataset.id);$('sbox').innerHTML=plansSheetHTML();return}
     if(a==='plink'){const m=($('npLink').value||'').match(/#([a-z0-9]{4,24})\s*$/i)||($('npLink').value||'').trim().match(/^([a-z0-9]{4,24})$/i);if(!m){toast('Paste the full plan link (it ends with # and a code)');return}location.hash=m[1].toLowerCase();return}
     if(a==='popen'){if(b.dataset.id!==PID){location.hash=b.dataset.id}else closeSheet()}
-    if(a==='pnew'){const name=$('npName').value.trim(),server=$('npServer').value.trim(),code=$('npCode').value,err=$('npErr');
-      const say=t=>{err.textContent=t;err.style.display='block';toast(t)};err.style.display='none';
-      if(!name){$('npName').focus();return}if(code.length<6){say('Use at least 6 characters for the passcode.');return}
-      b.disabled=true;b.textContent='Creating…';
-      if(!window.__newPid)window.__newPid=(genCode()+genCode()).toLowerCase().slice(0,10);const pid=window.__newPid,em=`owner-${pid}${DOM}`;
-      try{try{await fbAuth.createUserWithEmailAndPassword(em,code)}catch(e1){if(e1&&e1.code==='auth/email-already-in-use')await fbAuth.signInWithEmailAndPassword(em,code);else throw e1}}
-      catch(e){b.disabled=false;b.textContent='Create plan';const m={'auth/too-many-requests':'Firebase paused new logins for a while because many were made quickly. Wait about an hour and try again.','auth/operation-not-allowed':'Email/Password sign-in is off in Firebase. Turn it on under Security → Authentication → Sign-in method.','auth/network-request-failed':'No connection to Firebase. Check your internet and try again.','auth/weak-password':'Firebase says that passcode is too weak. Use at least 6 characters.'};say((m[e&&e.code]||'Could not create the organizer login')+(e&&e.code?` (${e.code})`:''));return}
-      try{await DB.doc(`plans/${pid}`).set({name,server,created:Date.now(),co:{}});await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});rememberPlan(pid,name,server);window.__newPid=null;location.hash=pid}
-      catch(e){b.disabled=false;b.textContent='Try again';say(e&&e.code==='permission-denied'?'Firebase refused to save the plan. Paste the latest rules file into Firestore → Rules and tap Publish, then tap Try again.':`Could not save the plan (${(e&&e.code)||'unknown error'}). Tap Try again.`)}}
+    if(a==='ain'){const code=$('adCode').value,err=$('npErr');if(!code){$('adCode').focus();return}
+      try{await fbAuth.signInWithEmailAndPassword(MASTER,code);subAllPlans();resolveSigned();$('sbox').innerHTML=plansSheetHTML();toast('Signed in as admin')}
+      catch(e){err.textContent=e&&e.code==='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Wrong admin passcode.';err.style.display='block'}}
+    if(a==='aout'){await fbAuth.signOut();if(allUnsub){allUnsub();allUnsub=null}allPlans=null;resolveSigned();$('sbox').innerHTML=plansSheetHTML()}
+    if(a==='pdel'&&isMaster()){const id=b.dataset.id;if(!arm('pd'+id)){$('sbox').innerHTML=plansSheetHTML();return}try{await DB.doc(`plans/${id}`).delete();forgetPlan(id);toast('Plan deleted');if(id===PID){location.hash='';location.reload()}}catch(e){toast('Could not delete the plan')}}
+    if(a==='pnew'&&isMaster()){const name=$('npName').value.trim(),server=$('npServer').value.trim(),err=$('npErr');
+      if(!name){$('npName').focus();return}b.disabled=true;b.textContent='Creating…';
+      const pid=(genCode()+genCode()).toLowerCase().slice(0,10);
+      try{await DB.doc(`plans/${pid}`).set({name,server,created:Date.now(),co:{}});await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});rememberPlan(pid,name,server);location.hash=pid}
+      catch(e){b.disabled=false;b.textContent='Create plan';err.textContent=e&&e.code==='permission-denied'?'Firebase refused. Paste the latest rules file into Firestore → Rules and Publish.':`Could not create the plan (${(e&&e.code)||'error'}).`;err.style.display='block'}}
     if(a==='sin'){const who=$('sgWho').value,code=$('sgCode').value;if(!code){$('sgCode').focus();return}
-      const email=who==='org'?ORG_EMAIL:who.startsWith('co:')?`co-${PID}-${who.slice(3)}${DOM}`:aById(who)?.acct;
-      try{await fbAuth.signInWithEmailAndPassword(email,code);closeSheet();resolveSigned();toast('Signed in')}catch(err){toast('Wrong passcode')}}
+      const email=who==='org'?MASTER:who.startsWith('co:')?`co-${PID}-${who.slice(3)}${DOM}`:aById(who)?.acct;
+      try{try{await fbAuth.signInWithEmailAndPassword(email,code)}catch(e1){if(who==='org')await fbAuth.signInWithEmailAndPassword(ORG_EMAIL,code);else throw e1}closeSheet();resolveSigned();toast('Signed in')}catch(err){toast(err&&err.code==='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Wrong passcode')}}
     if(a==='sout'){await fbAuth.signOut();if(codesUnsub){codesUnsub();codesUnsub=null}fbCodes={};fbCo={};closeSheet();resolveSigned();toast('Signed out')}
     if(a==='newcode'){const al=aById(b.dataset.id);if(!al||!orgOnly())return;snap();await provision(al);commit()}
     if(a==='coadd'&&isOwner){const n=$('coName').value.trim();if(!n){$('coName').focus();return}b.disabled=true;await addCo(n)}
