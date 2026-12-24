@@ -1,0 +1,16 @@
+{
+  "checked": "2026-12-24",
+  "weekly": [
+    { "code": "LOOTNOW", "from": "2026-12-22", "until": "2026-12-29" }
+  ],
+  "lifetime": [
+    { "code": "THANKU250KCOM", "note": "Community milestone" },
+    { "code": "WELCOMELZDC", "note": "Welcome code" },
+    { "code": "WELCOMELZFB", "note": "Welcome code" },
+    { "code": "WELCOMELZX", "note": "Welcome code" },
+    { "code": "WELCOMELZNF", "note": "Welcome code" },
+    { "code": "WELCOMELZNV", "note": "Welcome code" },
+    { "code": "INPLAINSIGHT", "note": "Bonus code" }
+  ],
+  "expired": ["MORECORES", "BIGHERO", "MORERSS", "TECHBOOST", "STRONGGEAR", "HEROUP", "BADGE123"]
+}
