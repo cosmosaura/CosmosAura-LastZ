@@ -123,7 +123,7 @@ main{flex:1;display:flex;position:relative;overflow:hidden}
 #legend small{color:var(--mute);display:block}
 #banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--gold);color:#1a1206;border-radius:10px;padding:6px 8px 6px 12px;display:none;align-items:center;gap:10px;font-weight:600;box-shadow:0 6px 20px #0008;max-width:92%}
 #banner button{min-height:34px;background:#1a1206;color:var(--gold);border:0}
-#toast{position:absolute;left:50%;top:132px;z-index:4;transform:translateX(-50%);background:#f3ede2;color:#1a1206;border-radius:10px;padding:8px 14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;top:132px;z-index:60;transform:translateX(-50%);background:#f3ede2;color:#1a1206;border-radius:10px;padding:8px 14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 #mtools{position:absolute;left:8px;bottom:10px;right:8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;pointer-events:none}
 #mtools>*{pointer-events:auto}
@@ -941,7 +941,7 @@ function plansSheetHTML(){
   <label for="npName">Plan name</label><input id="npName" maxlength="40" placeholder="e.g. Server 715 Capital week 3">
   <label for="npServer">Server</label><input id="npServer" inputmode="numeric" maxlength="8" placeholder="715">
   <label for="npCode">Your organizer passcode (6+ characters)</label><input id="npCode" type="password" autocomplete="new-password" placeholder="Keep it private">
-  <div class="btns"><button class="pri" data-s="pnew">Create plan</button></div>`;
+  <p id="npErr" class="hint" style="display:none;color:#f0a090;font-weight:600"></p><div class="btns"><button class="pri" data-s="pnew">Create plan</button></div>`;
 }
 function openPlans(){sheetK=null;sheetH=null;$('sbox').dataset.kind='plans';$('sbox').innerHTML=plansSheetHTML();$('sheet').classList.add('on')}
 function loadPlans(){}
@@ -957,12 +957,15 @@ async function initFirebase(){
     if(a==='pforget'){forgetPlan(b.dataset.id);$('sbox').innerHTML=plansSheetHTML();return}
     if(a==='plink'){const m=($('npLink').value||'').match(/#([a-z0-9]{4,24})\s*$/i)||($('npLink').value||'').trim().match(/^([a-z0-9]{4,24})$/i);if(!m){toast('Paste the full plan link (it ends with # and a code)');return}location.hash=m[1].toLowerCase();return}
     if(a==='popen'){if(b.dataset.id!==PID){location.hash=b.dataset.id}else closeSheet()}
-    if(a==='pnew'){const name=$('npName').value.trim(),server=$('npServer').value.trim(),code=$('npCode').value;
-      if(!name){$('npName').focus();return}if(code.length<6){toast('Use at least 6 characters for the passcode');return}
-      const pid=(genCode()+genCode()).toLowerCase().slice(0,10);b.disabled=true;
-      try{await fbAuth.createUserWithEmailAndPassword(`owner-${pid}${DOM}`,code);await DB.doc(`plans/${pid}`).set({name,server,created:Date.now(),co:{}});
-        await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});rememberPlan(pid,name,server);location.hash=pid}
-      catch(err){b.disabled=false;toast('Could not create the plan. Check Email/Password sign-in is enabled.')}}
+    if(a==='pnew'){const name=$('npName').value.trim(),server=$('npServer').value.trim(),code=$('npCode').value,err=$('npErr');
+      const say=t=>{err.textContent=t;err.style.display='block';toast(t)};err.style.display='none';
+      if(!name){$('npName').focus();return}if(code.length<6){say('Use at least 6 characters for the passcode.');return}
+      b.disabled=true;b.textContent='Creating…';
+      if(!window.__newPid)window.__newPid=(genCode()+genCode()).toLowerCase().slice(0,10);const pid=window.__newPid,em=`owner-${pid}${DOM}`;
+      try{try{await fbAuth.createUserWithEmailAndPassword(em,code)}catch(e1){if(e1&&e1.code==='auth/email-already-in-use')await fbAuth.signInWithEmailAndPassword(em,code);else throw e1}}
+      catch(e){b.disabled=false;b.textContent='Create plan';const m={'auth/too-many-requests':'Firebase paused new logins for a while because many were made quickly. Wait about an hour and try again.','auth/operation-not-allowed':'Email/Password sign-in is off in Firebase. Turn it on under Security → Authentication → Sign-in method.','auth/network-request-failed':'No connection to Firebase. Check your internet and try again.','auth/weak-password':'Firebase says that passcode is too weak. Use at least 6 characters.'};say((m[e&&e.code]||'Could not create the organizer login')+(e&&e.code?` (${e.code})`:''));return}
+      try{await DB.doc(`plans/${pid}`).set({name,server,created:Date.now(),co:{}});await DB.doc(`plans/${pid}/plan/settings`).set({title:name,server});rememberPlan(pid,name,server);window.__newPid=null;location.hash=pid}
+      catch(e){b.disabled=false;b.textContent='Try again';say(e&&e.code==='permission-denied'?'Firebase refused to save the plan. Paste the latest rules file into Firestore → Rules and tap Publish, then tap Try again.':`Could not save the plan (${(e&&e.code)||'unknown error'}). Tap Try again.`)}}
     if(a==='sin'){const who=$('sgWho').value,code=$('sgCode').value;if(!code){$('sgCode').focus();return}
       const email=who==='org'?ORG_EMAIL:who.startsWith('co:')?`co-${PID}-${who.slice(3)}${DOM}`:aById(who)?.acct;
       try{await fbAuth.signInWithEmailAndPassword(email,code);closeSheet();resolveSigned();toast('Signed in')}catch(err){toast('Wrong passcode')}}
