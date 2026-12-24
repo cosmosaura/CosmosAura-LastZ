@@ -961,9 +961,16 @@ async function initFirebase(){
     if(a==='pforget'){forgetPlan(b.dataset.id);$('sbox').innerHTML=plansSheetHTML();return}
     if(a==='plink'){const m=($('npLink').value||'').match(/#([a-z0-9]{4,24})\s*$/i)||($('npLink').value||'').trim().match(/^([a-z0-9]{4,24})$/i);if(!m){toast('Paste the full plan link (it ends with # and a code)');return}location.hash=m[1].toLowerCase();return}
     if(a==='popen'){if(b.dataset.id!==PID){location.hash=b.dataset.id}else closeSheet()}
-    if(a==='ain'){const code=$('adCode').value,err=$('npErr');if(!code){$('adCode').focus();return}
-      try{await fbAuth.signInWithEmailAndPassword(MASTER,code);subAllPlans();resolveSigned();$('sbox').innerHTML=plansSheetHTML();toast('Signed in as admin')}
-      catch(e){err.textContent=e&&e.code==='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Wrong admin passcode.';err.style.display='block'}}
+    if(a==='ain'){const code=$('adCode').value.trim(),err=$('npErr');const say=(t,ok)=>{err.textContent=t;err.style.color=ok?'#7ff0b0':'#f0a090';err.style.display='block'};
+      if(!code){$('adCode').focus();say('Type your admin passcode.');return}
+      b.disabled=true;b.textContent='Signing in…';say('Connecting to Firebase…',true);
+      const to=setTimeout(()=>{say('Still waiting for Firebase. Check your internet, then tap Sign in again.');b.disabled=false;b.textContent='Sign in as admin'},15000);
+      try{const r=await fbAuth.signInWithEmailAndPassword(MASTER,code);clearTimeout(to);
+        if(!isMaster()){say('Signed in, but not as admin ('+((r&&r.user&&r.user.email)||'?')+').');b.disabled=false;b.textContent='Sign in as admin';return}
+        subAllPlans();resolveSigned();$('sbox').innerHTML=plansSheetHTML();toast('Signed in as admin')}
+      catch(e){clearTimeout(to);b.disabled=false;b.textContent='Sign in as admin';const cd=(e&&e.code)||'unknown';
+        const m={'auth/invalid-credential':'Wrong passcode, or the admin user was not added in Firebase.','auth/invalid-login-credentials':'Wrong passcode, or the admin user was not added in Firebase.','auth/wrong-password':'Wrong admin passcode.','auth/user-not-found':'No admin user yet. Add admin@cosmosaura-capital.app under Authentication → Users.','auth/too-many-requests':'Too many tries. Wait a few minutes.','auth/network-request-failed':'No connection to Firebase. Check your internet.','auth/invalid-email':'The admin email is not valid in Firebase.'};
+        say((m[cd]||'Could not sign in.')+' ('+cd+')')}}
     if(a==='aout'){await fbAuth.signOut();if(allUnsub){allUnsub();allUnsub=null}allPlans=null;resolveSigned();$('sbox').innerHTML=plansSheetHTML()}
     if(a==='pdel'&&isMaster()){const id=b.dataset.id;if(!arm('pd'+id)){$('sbox').innerHTML=plansSheetHTML();return}try{await DB.doc(`plans/${id}`).delete();forgetPlan(id);toast('Plan deleted');if(id===PID){location.hash='';location.reload()}}catch(e){toast('Could not delete the plan')}}
     if(a==='pnew'&&isMaster()){const name=$('npName').value.trim(),server=$('npServer').value.trim(),err=$('npErr');
