@@ -12,6 +12,7 @@ A Last Z: Survival Shooter player hub. It works on any server and isn't tied to 
 | Research tracker | `/tools/research/` |
 | Migration calculator | `/tools/migration/` |
 | Fernleaf calculator | `/tools/fernleaf/` |
+| Radar (commander and alliance lookup) | `/tools/radar/` |
 | Season 1 · Grassland guide | `/season1/` |
 | Season 2 · Everfrost Era guide | `/season2/` |
 | Season 3 · Dinosaur Origin guide | `/season3/` |
