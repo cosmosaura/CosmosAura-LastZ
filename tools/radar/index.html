@@ -130,6 +130,7 @@ td:first-child{font-family:var(--body);white-space:normal;overflow-wrap:anywhere
 @media(max-width:480px){td{padding:9px 4px;font-size:13px}th button{padding:0 4px}}
 .lk{font:inherit;color:var(--fg);background:none;border:0;padding:6px 0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .lk:hover{color:var(--blue)}
+table.wide td:first-child,table.wide th:first-child{position:sticky;left:0;background:#0f1424;z-index:1;max-width:120px}
 #map{display:block;width:100%;max-width:560px;margin:0 auto;background:#05070f;border:1px solid var(--line)}
 #map circle{cursor:pointer}
 .key{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--muted);margin-top:8px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -222,7 +223,7 @@ async function get(path){
   try{r=await fetch(API+'/v1/'+path);d=await r.json()}catch(e){throw {message:'Could not reach the radar. Check your connection and try again.'}}
   if(!r.ok){
     if(r.status===409&&Array.isArray(d.matches))throw {matches:d.matches};
-    throw {message:r.status===404?'Nothing found. Names must be complete and spelled exactly as in the game.':d.error==='daily_limit'?"Today's lookups are used up. They reset at 00:00 UTC.":d.message||'Something went wrong. Try again shortly.'}}
+    throw {status:r.status,message:r.status===404?'Nothing found. Names must be complete and spelled exactly as in the game.':d.error==='daily_limit'?"Today's lookups are used up. They reset at 00:00 UTC.":d.message||'Something went wrong. Try again shortly.'}}
   mem.set(path,{at:Date.now(),d});return d;
 }
 function pathFor(kind,q,st){
@@ -247,7 +248,7 @@ const out=h=>{$('out').hidden=false;$('out').innerHTML=h};
 const tiles=a=>'<div class="mtx">'+a.filter(t=>t[1]!==null&&t[1]!==undefined&&t[1]!=='').map(([k,v])=>`<div><small>${k}</small><strong>${esc(v)}</strong></div>`).join('')+'</div>';
 const acts=(k,id)=>`<div class="acts"><button class="btn pri" data-act="save">${inList(k,id)?'Saved':'Save'}</button><button class="btn" data-act="cmp">Compare</button><button class="btn" data-act="link">Copy link</button>${k==='alliance'?'<button class="btn" data-act="csv">Copy roster</button>':''}</div>`;
 function showPlayer(p){
-  cur={k:'player',o:p,id:String(p.uid)};touch('player',p);
+  cur={k:'player',o:p,id:String(p.uid)};keep(cur.id,p);touch('player',p);
   const src=Object.entries(p.power_by_source||{}).filter(e=>num(e[1])!==null).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...src.map(e=>e[1])),a=p.alliance,won=num(p.battles_won),lost=num(p.battles_lost);
   out(`<div class="top"><div><h2>${esc(p.name)}</h2><p>State ${esc(p.server)} · ${a&&a.id?`<button class="lk" data-go="a-${esc(a.id)}">${esc(tagged(a))}</button>${a.rank?' · R'+esc(a.rank):''}`:'No alliance'}</p></div><p>${p.updated_at?'Updated '+ago(p.updated_at):''}</p></div>
   <div class="huge">${sh(p.power)}</div><div class="muted">Power${num(p.max_power)>num(p.power)?' · peak '+sh(p.max_power):''}</div>${acts('player',cur.id)}
@@ -257,10 +258,29 @@ function showPlayer(p){
   ${(p.previous_names||[]).length?'<h3>Earlier names</h3><p>'+p.previous_names.map(n=>esc(typeof n==='object'&&n?n.name:n)).join(', ')+'</p>':''}`);
 }
 const COL=[['name','Commander'],['rank','Rank'],['power','Power'],['hq_level','HQ'],['kills','Kills']];
+// Power breakdown: one lookup per member, so it loads on request and is kept on this device for 24 hours.
+const PC=[['buildings','Structure'],['science','Tech'],['heroes','Hero'],['vehicle','Mod'],['army','Troops']],PK=DEMO?'cosmosRadarPwDemo':'cosmosRadarPw',STEP=20;
+let pw={};
+try{const v=JSON.parse(localStorage.getItem(PK)||'{}');for(const [k,e] of Object.entries(v))if(Array.isArray(e?.v)&&Date.now()-e.t<864e5)pw[k]=e}catch(e){}
+const pwOf=(m,k)=>num(pw[m.uid]?.v[PC.findIndex(c=>c[0]===k)]);
+const val=(m,k)=>PC.some(c=>c[0]===k)?pwOf(m,k):num(m[k]);
+function keep(uid,p){pw[uid]={t:Date.now(),v:PC.map(c=>num(p?.power_by_source?.[c[0]]))};try{localStorage.setItem(PK,JSON.stringify(pw))}catch(e){}}
+const wait=()=>(cur.o.members||[]).filter(m=>m.uid&&!pw[m.uid]).sort((a,b)=>(b.power||0)-(a.power||0));
+function pwBar(msg){const n=(cur.o.members||[]).length,w=wait().length,b=$('pb');if(!b)return;b.hidden=!w;b.disabled=false;b.textContent=w===n?'Load power breakdown':`Load next ${Math.min(STEP,w)}`;
+  $('pn').textContent=msg||(w===n?`Adds Structure, Tech, Hero, Mod and Troops, ${Math.min(STEP,n)} members at a time, strongest first.`:w?`Breakdown loaded for ${n-w} of ${n} members.`:`Breakdown loaded for all ${n} members.`)}
+async function loadPw(){
+  const a=cur.o,q=wait().slice(0,STEP),all=q.length;let done=0,stop='';$('pb').disabled=true;$('pb').textContent=`Loading 0 of ${all}`;
+  const run=async()=>{for(let m;!stop&&cur?.o===a&&(m=q.shift());){
+    try{keep(m.uid,await get('players/'+encodeURIComponent(m.uid)))}catch(e){if(e.status===404)keep(m.uid,null);else{stop=e.message||'Something went wrong. Try again shortly.';if(!e.message)console.error(e);break}}
+    done++;if(cur?.o===a)$('pb').textContent=`Loading ${done} of ${all}`}};
+  await Promise.all([run(),run(),run(),run()]);
+  if(cur?.o===a){rows();pwBar(stop&&`${stop} ${(a.members||[]).length-wait().length} of ${(a.members||[]).length} members loaded so far.`)}
+}
 function rows(){
   const f=($('mf')?.value||'').toLowerCase(),{c,d}=sort,m=(cur.o.members||[]).filter(x=>String(x.name||'').toLowerCase().includes(f));
-  m.sort((a,b)=>c==='name'?d*String(a.name).localeCompare(String(b.name)):d*((num(a[c])??-1)-(num(b[c])??-1))||(b.power||0)-(a.power||0));
-  $('mt').innerHTML=`<thead><tr>${COL.map(([k,l])=>`<th${k===c?` aria-sort="${d<0?'descending':'ascending'}"`:''}><button type="button" data-sort="${k}">${l}${k===c?d<0?' ↓':' ↑':''}</button></th>`).join('')}</tr></thead><tbody>${m.map(x=>`<tr><td><button class="lk" data-go="p-${esc(x.uid)}">${esc(x.name)}</button></td><td>${x.rank?'R'+esc(x.rank):'–'}</td><td>${sh(x.power)}</td><td>${esc(x.hq_level??'–')}</td><td>${sh(x.kills)}</td></tr>`).join('')}</tbody>`;
+  m.sort((a,b)=>c==='name'?d*String(a.name).localeCompare(String(b.name)):d*((val(a,c)??-1)-(val(b,c)??-1))||(b.power||0)-(a.power||0));
+  const ext=(cur.o.members||[]).some(x=>pw[x.uid]),C=ext?COL.slice(0,3).concat(PC,COL.slice(3)):COL;$('mt').className=ext?'wide':'';
+  $('mt').innerHTML=`<thead><tr>${C.map(([k,l])=>`<th${k===c?` aria-sort="${d<0?'descending':'ascending'}"`:''}><button type="button" data-sort="${k}">${l}${k===c?d<0?' ↓':' ↑':''}</button></th>`).join('')}</tr></thead><tbody>${m.map(x=>`<tr><td><button class="lk" data-go="p-${esc(x.uid)}">${esc(x.name)}</button></td><td>${x.rank?'R'+esc(x.rank):'–'}</td><td>${sh(x.power)}</td>${ext?PC.map(c=>`<td>${sh(pwOf(x,c[0]))}</td>`).join(''):''}<td>${esc(x.hq_level??'–')}</td><td>${sh(x.kills)}</td></tr>`).join('')}</tbody>`;
 }
 // Close-up frames the middle 90% of members, so a few far from the hive don't shrink it.
 function drawMap(at,close){
@@ -280,8 +300,8 @@ function showAlliance(a){
   <div class="huge">${sh(a.power)}</div><div class="muted">Alliance power</div>${acts('alliance',cur.id)}
   ${tiles([['Members',(a.member_count??ms.length)+(a.max_members?' / '+a.max_members:'')],['Top 10 power',pw.length?sh(sum(10)):null],['Average power',pw.length?sh(sum(pw.length)/pw.length):null],['Gift level',a.gift_level],['Joining',J.open===true?'Open':J.open===false?'By request':null],['Minimum power',num(J.min_power)?sh(J.min_power):null]])}
   ${at.length?`<h3>Where they are standing</h3>${hive?'<div class="tabs" id="mz"><button type="button" data-z="1" aria-pressed="true">Close-up</button><button type="button" data-z="" aria-pressed="false">Whole state</button></div>':''}<svg id="map" role="img" aria-label="Positions of ${at.length} members"></svg><p class="muted" id="mr" style="text-align:center;margin:8px 0 0"></p><div class="key"><span><i style="background:#c9a4f0"></i>R4 and R5</span><span><i style="background:#9fd8f0"></i>R1 to R3</span></div>`:''}
-  <h3>Roster</h3>${a.roster_complete===false?'<p class="muted">Only the members seen on the map are known.</p>':''}<input id="mf" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off"><div class="scroll"><table id="mt"></table></div>`);
-  rows();$('mf').addEventListener('input',rows);if(at.length){drawMap(at,hive);$('mz')?.addEventListener('click',e=>{const z=e.target.dataset.z;if(z===undefined)return;$('mz').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target));drawMap(at,!!z)})}
+  <h3>Roster</h3>${a.roster_complete===false?'<p class="muted">Only the members seen on the map are known.</p>':''}<div style="margin-bottom:14px"><button class="btn pri" type="button" id="pb" data-act="pw"></button><p class="muted" id="pn" role="status" style="margin:8px 0 0"></p></div><input id="mf" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off"><div class="scroll"><table id="mt"></table></div>`);
+  rows();pwBar();$('mf').addEventListener('input',rows);if(at.length){drawMap(at,hive);$('mz')?.addEventListener('click',e=>{const z=e.target.dataset.z;if(z===undefined)return;$('mz').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target));drawMap(at,!!z)})}
 }
 function showMatches(k,ms){
   out(`<h2 style="margin:0">Several match</h2><p class="muted">Pick the right one.</p><ul class="wl">${ms.map(m=>`<li><div><button class="lk" data-go="${k==='alliance'?'a':'p'}-${esc(m.uid??m.id)}">${esc(k==='alliance'?tagged(m):m.name)}</button><small>State ${esc(m.server??'?')}</small></div><span>${sh(m.power)}</span><i></i></li>`).join('')}</ul>`);
@@ -326,7 +346,8 @@ document.addEventListener('click',async e=>{
     if(d.act==='cmp'){ck=cur.k;press($('cTabs'),ck);$('aName').value=al?o.tag:cur.id;$('aState').value=al?o.server:'';setMode('compare');$('cmp').scrollIntoView({block:'center'});$('bName').focus({preventScroll:true})}
     const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch(x){say('Copying is blocked in this browser')}};
     if(d.act==='link')clip(location.href.split('#')[0]+'#'+(al?'a-':'p-')+encodeURIComponent(cur.id),'Link copied');
-    if(d.act==='csv')clip(['Commander\tRank\tPower\tHQ\tKills\tX\tY',...(o.members||[]).map(m=>[String(m.name||'').replace(/^[=+\-@\t]/,"'$&").replace(/[\t\r\n]/g,' '),m.rank,m.power,m.hq_level,m.kills,m.x,m.y].map(v=>v??'').join('\t'))].join('\n'),'Roster copied. Paste it into a sheet')}
+    if(d.act==='pw')loadPw();
+    if(d.act==='csv')clip(['Commander\tRank\tPower\tStructure\tTech\tHero\tMod\tTroops\tHQ\tKills\tX\tY',...(o.members||[]).map(m=>[String(m.name||'').replace(/^[=+\-@\t]/,"'$&").replace(/[\t\r\n]/g,' '),m.rank,m.power,...PC.map(c=>pwOf(m,c[0])),m.hq_level,m.kills,m.x,m.y].map(v=>v??'').join('\t'))].join('\n'),'Roster copied. Paste it into a sheet')}
 });
 addEventListener('hashchange',()=>go(location.hash));
 $('demo').hidden=!DEMO;drawList();setMode('player');
