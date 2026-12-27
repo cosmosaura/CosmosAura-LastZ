@@ -263,17 +263,26 @@ function rows(){
   m.sort((a,b)=>c==='name'?d*String(a.name).localeCompare(String(b.name)):d*((num(a[c])??-1)-(num(b[c])??-1))||(b.power||0)-(a.power||0));
   $('mt').innerHTML=`<thead><tr>${COL.map(([k,l])=>`<th${k===c?` aria-sort="${d<0?'descending':'ascending'}"`:''}><button type="button" data-sort="${k}">${l}${k===c?d<0?' ↓':' ↑':''}</button></th>`).join('')}</tr></thead><tbody>${m.map(x=>`<tr><td><button class="lk" data-go="p-${esc(x.uid)}">${esc(x.name)}</button></td><td>${x.rank?'R'+esc(x.rank):'–'}</td><td>${sh(x.power)}</td><td>${esc(x.hq_level??'–')}</td><td>${sh(x.kills)}</td></tr>`).join('')}</tbody>`;
 }
+// Close-up frames the middle 90% of members, so a few far from the hive don't shrink it.
+function drawMap(at,close){
+  let W=Math.max(1000,...at.map(m=>Math.max(+m.x,+m.y))),x0=0,y0=0;
+  if(close){const f=k=>{const v=at.map(m=>+m[k]).sort((a,b)=>a-b),n=v.length-1;return [v[Math.floor(n*.05)],v[Math.ceil(n*.95)]]},[a,b]=f('x'),[c,d]=f('y');W=Math.max(b-a,d-c,20)*1.3;x0=(a+b-W)/2;y0=(c+d-W)/2}
+  const X=m=>(m.x-x0)/W*600,Y=m=>600-(m.y-y0)/W*600,seen=at.filter(m=>X(m)>=0&&X(m)<=600&&Y(m)>=0&&Y(m)<=600);
+  $('map').setAttribute('viewBox','0 0 600 600');
+  $('map').innerHTML='<path d="M150 0V600M300 0V600M450 0V600M0 150H600M0 300H600M0 450H600" stroke="rgba(159,216,240,.14)"/>'+seen.map(m=>`<circle cx="${X(m)}" cy="${Y(m)}" r="${close?11:5}" fill="${m.rank>=4?'#c9a4f0':'#9fd8f0'}" fill-opacity=".85" data-go="p-${esc(m.uid)}"><title>${esc(m.name)} · X ${+m.x} Y ${+m.y}</title></circle>`).join('');
+  $('mr').textContent=(close?`X ${Math.max(0,Math.round(x0))} to ${Math.round(x0+W)}, Y ${Math.max(0,Math.round(y0))} to ${Math.round(y0+W)}`:'The whole state')+` · ${seen.length} of ${at.length} members in view`;
+}
 function showAlliance(a){
   cur={k:'alliance',o:a,id:String(a.id)};sort={c:'power',d:-1};touch('alliance',a);
   const ms=a.members||[],at=ms.filter(m=>num(m.x)!==null&&num(m.y)!==null),pw=ms.map(m=>num(m.power)).filter(v=>v!==null).sort((x,y)=>y-x),sum=n=>pw.slice(0,n).reduce((t,v)=>t+v,0);
   const L=typeof a.leader==='object'&&a.leader?a.leader.name:a.leader,J=a.join||{};
-  const M=Math.max(1000,...at.map(m=>Math.max(m.x,m.y))),clr=r=>r>=4?'#c9a4f0':'#9fd8f0',g=[.25,.5,.75].map(f=>`<path d="M${M*f} 0V${M}M0 ${M*f}H${M}" stroke="rgba(159,216,240,.14)" stroke-width="${M/600}"/>`).join('');
+  const hive=at.length>7;
   out(`<div class="top"><div><h2>${esc(tagged(a))}</h2><p>State ${esc(a.server)}${L?' · led by '+esc(L):''}</p></div><p>${a.updated_at?'Updated '+ago(a.updated_at):''}</p></div>
   <div class="huge">${sh(a.power)}</div><div class="muted">Alliance power</div>${acts('alliance',cur.id)}
   ${tiles([['Members',(a.member_count??ms.length)+(a.max_members?' / '+a.max_members:'')],['Top 10 power',pw.length?sh(sum(10)):null],['Average power',pw.length?sh(sum(pw.length)/pw.length):null],['Gift level',a.gift_level],['Joining',J.open===true?'Open':J.open===false?'By request':null],['Minimum power',num(J.min_power)?sh(J.min_power):null]])}
-  ${at.length?`<h3>Where they are standing</h3><svg id="map" viewBox="0 0 ${M} ${M}" role="img" aria-label="Positions of ${at.length} members">${g}${at.map(m=>`<circle cx="${+m.x}" cy="${M-m.y}" r="${M/120}" fill="${clr(m.rank)}" fill-opacity=".85" data-go="p-${esc(m.uid)}"><title>${esc(m.name)} · X ${+m.x} Y ${+m.y}</title></circle>`).join('')}</svg><div class="key"><span><i style="background:#c9a4f0"></i>R4 and R5</span><span><i style="background:#9fd8f0"></i>R1 to R3</span><span>${at.length} of ${ms.length} located</span></div>`:''}
+  ${at.length?`<h3>Where they are standing</h3>${hive?'<div class="tabs" id="mz"><button type="button" data-z="1" aria-pressed="true">Close-up</button><button type="button" data-z="" aria-pressed="false">Whole state</button></div>':''}<svg id="map" role="img" aria-label="Positions of ${at.length} members"></svg><p class="muted" id="mr" style="text-align:center;margin:8px 0 0"></p><div class="key"><span><i style="background:#c9a4f0"></i>R4 and R5</span><span><i style="background:#9fd8f0"></i>R1 to R3</span></div>`:''}
   <h3>Roster</h3>${a.roster_complete===false?'<p class="muted">Only the members seen on the map are known.</p>':''}<input id="mf" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off"><div class="scroll"><table id="mt"></table></div>`);
-  rows();$('mf').addEventListener('input',rows);
+  rows();$('mf').addEventListener('input',rows);if(at.length){drawMap(at,hive);$('mz')?.addEventListener('click',e=>{const z=e.target.dataset.z;if(z===undefined)return;$('mz').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target));drawMap(at,!!z)})}
 }
 function showMatches(k,ms){
   out(`<h2 style="margin:0">Several match</h2><p class="muted">Pick the right one.</p><ul class="wl">${ms.map(m=>`<li><div><button class="lk" data-go="${k==='alliance'?'a':'p'}-${esc(m.uid??m.id)}">${esc(k==='alliance'?tagged(m):m.name)}</button><small>State ${esc(m.server??'?')}</small></div><span>${sh(m.power)}</span><i></i></li>`).join('')}</ul>`);
