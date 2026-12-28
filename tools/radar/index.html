@@ -259,15 +259,17 @@ function showPlayer(p){
 }
 const COL=[['name','Commander'],['rank','Rank'],['power','Power'],['hq_level','HQ'],['kills','Kills']];
 // Power breakdown: one lookup per member, so it loads on request and is kept on this device for 24 hours.
-const PC=[['buildings','Structure'],['science','Tech'],['heroes','Hero'],['vehicle','Mod'],['army','Troops']],PK=DEMO?'cosmosRadarPwDemo':'cosmosRadarPw',STEP=20;
+const PC=[['buildings','Structure'],['science','Tech'],['heroes','Hero'],['vehicle','Mod'],['army','Troops'],['squad','Best squad']],PK=DEMO?'cosmosRadarPwDemo':'cosmosRadarPw',STEP=20;
 let pw={};
-try{const v=JSON.parse(localStorage.getItem(PK)||'{}');for(const [k,e] of Object.entries(v))if(Array.isArray(e?.v)&&Date.now()-e.t<864e5)pw[k]=e}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(PK)||'{}');for(const [k,e] of Object.entries(v))if(e?.v?.length===PC.length&&Date.now()-e.t<864e5)pw[k]=e}catch(e){}
 const pwOf=(m,k)=>num(pw[m.uid]?.v[PC.findIndex(c=>c[0]===k)]);
 const val=(m,k)=>PC.some(c=>c[0]===k)?pwOf(m,k):num(m[k]);
-function keep(uid,p){pw[uid]={t:Date.now(),v:PC.map(c=>num(p?.power_by_source?.[c[0]]))};try{localStorage.setItem(PK,JSON.stringify(pw))}catch(e){}}
+// Strongest squad seen on the map. Not arena power, which the data source doesn't have.
+const bestSquad=p=>{const v=(p?.squads||[]).map(q=>num(q.power)).filter(x=>x!==null);return v.length?Math.max(...v):null};
+function keep(uid,p){pw[uid]={t:Date.now(),v:PC.map(c=>c[0]==='squad'?bestSquad(p):num(p?.power_by_source?.[c[0]]))};try{localStorage.setItem(PK,JSON.stringify(pw))}catch(e){}}
 const wait=()=>(cur.o.members||[]).filter(m=>m.uid&&!pw[m.uid]).sort((a,b)=>(b.power||0)-(a.power||0));
 function pwBar(msg){const n=(cur.o.members||[]).length,w=wait().length,b=$('pb');if(!b)return;b.hidden=!w;b.disabled=false;b.textContent=w===n?'Load power breakdown':`Load next ${Math.min(STEP,w)}`;
-  $('pn').textContent=msg||(w===n?`Adds Structure, Tech, Hero, Mod and Troops, ${Math.min(STEP,n)} members at a time, strongest first.`:w?`Breakdown loaded for ${n-w} of ${n} members.`:`Breakdown loaded for all ${n} members.`)}
+  $('pn').textContent=msg||(w===n?`Adds Structure, Tech, Hero, Mod, Troops and Best squad, ${Math.min(STEP,n)} members at a time, strongest first.`:w?`Breakdown loaded for ${n-w} of ${n} members.`:`Breakdown loaded for all ${n} members.`)}
 async function loadPw(){
   const a=cur.o,q=wait().slice(0,STEP),all=q.length;let done=0,stop='';$('pb').disabled=true;$('pb').textContent=`Loading 0 of ${all}`;
   const run=async()=>{for(let m;!stop&&cur?.o===a&&(m=q.shift());){
@@ -347,7 +349,7 @@ document.addEventListener('click',async e=>{
     const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch(x){say('Copying is blocked in this browser')}};
     if(d.act==='link')clip(location.href.split('#')[0]+'#'+(al?'a-':'p-')+encodeURIComponent(cur.id),'Link copied');
     if(d.act==='pw')loadPw();
-    if(d.act==='csv')clip(['Commander\tRank\tPower\tStructure\tTech\tHero\tMod\tTroops\tHQ\tKills\tX\tY',...(o.members||[]).map(m=>[String(m.name||'').replace(/^[=+\-@\t]/,"'$&").replace(/[\t\r\n]/g,' '),m.rank,m.power,...PC.map(c=>pwOf(m,c[0])),m.hq_level,m.kills,m.x,m.y].map(v=>v??'').join('\t'))].join('\n'),'Roster copied. Paste it into a sheet')}
+    if(d.act==='csv')clip(['Commander\tRank\tPower\tStructure\tTech\tHero\tMod\tTroops\tBest squad\tHQ\tKills\tX\tY',...(o.members||[]).map(m=>[String(m.name||'').replace(/^[=+\-@\t]/,"'$&").replace(/[\t\r\n]/g,' '),m.rank,m.power,...PC.map(c=>pwOf(m,c[0])),m.hq_level,m.kills,m.x,m.y].map(v=>v??'').join('\t'))].join('\n'),'Roster copied. Paste it into a sheet')}
 });
 addEventListener('hashchange',()=>go(location.hash));
 $('demo').hidden=!DEMO;drawList();setMode('player');
